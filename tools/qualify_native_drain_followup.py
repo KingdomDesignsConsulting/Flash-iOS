@@ -20,7 +20,7 @@ def main():
     d['source_commit']=cli.source_commit
     a=argparse.Namespace(**d);out=cli.out;out.mkdir(mode=0o700,parents=True,exist_ok=False);report={'status':'INCOMPLETE','source_commit':cli.source_commit,'port':11251,'cases':[]};b=None
     ready=json.loads(a.ready_request.read_text());base='http://127.0.0.1:11251';sid='drain-old-'+uuid.uuid4().hex
-    
+
     def save():(out/'result.json').write_text(json.dumps(report,indent=2)+'\n')
     def record(case,**fields):report['cases'].append(dict(case=case,status='PASS',at=time.time(),**fields));save();print('PASS',case,flush=True)
     def req(body):
