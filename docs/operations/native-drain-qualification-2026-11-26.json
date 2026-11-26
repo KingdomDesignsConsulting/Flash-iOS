@@ -1,0 +1,506 @@
+{
+  "disposition": "CONDITIONAL \u2014 SPECIFIC QUALIFICATION OR OPERATIONAL GATES REMAIN",
+  "completed": "2026-11-26",
+  "nominated_source": "2affa231958292feec6669c1a270eef839c165b1",
+  "qualification_source": "39dab12a4e17fd9a286dc514d54dac6b6aa9f224",
+  "live_attempt_source": "e8ce8655fc9b8111e0dabfadad4831d52225e351",
+  "native_code_changed_by_work": false,
+  "production_modified": false,
+  "binary_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+  "binary_bytes": 919384,
+  "probe_sha256": "17c5b9f8fc596e95a9336c0f4f936c836d9e3a0ee927f470d8dd308b97280c1e",
+  "uuid": "CAF1BE7E-D61F-3970-977F-28D9B0BE4748",
+  "build": "make -C metal_infer mask63-drain-candidate serve-resource-probe",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "sdk": "27.2\n",
+  "dependencies": "metal_infer/infer-mask63-drain-20261126:\n\t/System/Library/Frameworks/Metal.framework/Versions/A/Metal (compatibility version 1.0.0, current version 383.1.0)\n\t/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 5027.1.8)\n\t/System/Library/Frameworks/Accelerate.framework/Versions/A/Accelerate (compatibility version 1.0.0, current version 4.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1359.40.3)\n\t/usr/lib/libcompression.dylib (compatibility version 1.0.0, current version 1.0.0)\n\t/opt/homebrew/opt/zstd/lib/libzstd.1.dylib (compatibility version 1.0.0, current version 1.5.7)\n\t/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)\n\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 5027.1.8)\n",
+  "runtime_baseline_differences": {
+    "metal_infer/Makefile": {
+      "baseline": "2ed0446048faa1f15f54336e42ab08e022872c7d075c3dd700de174ff6805c83",
+      "candidate": "1e226ab91034fd252afb1ae5d4ecd3baf2b24a5b011db9f4136905cfdf5417fd"
+    },
+    "metal_infer/infer.m": {
+      "baseline": "d7a2573d649c7f56fde3f1c3c425972498d492b78c2676553e2a90efa7ddfe56",
+      "candidate": "5ecf5d3c1dc4f715dc8c19d20184af70a1a05221a759cd6aee25ae2f1f6ec2ee"
+    }
+  },
+  "new_header_sha256": "6cf3f1c8636aa0a8f3a203b7b58a7fffb0d2f3f710ad1c4fcc106fcfb13389d6",
+  "python_tests": {
+    "normal": 73,
+    "optimized": 73,
+    "baseline_included": 55,
+    "native_channel": 11,
+    "native_supervisor_integration": 4,
+    "repeated_races": {
+      "repeats": 20,
+      "cases_each": 11,
+      "passed": 220
+    },
+    "adapter_and_CLI_guards": 3
+  },
+  "native_selftests": {
+    "api": 0,
+    "tools": 0,
+    "profiles_with_required_tokenizer_path": 0,
+    "synthetic_checkpoint": 0
+  },
+  "live": {
+    "status": "CORE_PASS_ADDITIONAL_PASS",
+    "port": 11251,
+    "launches_core": 3,
+    "renewals_core": 2,
+    "launches_followup": 3,
+    "no_external_tools": true,
+    "cleanup": "Owned children reaped; isolated port and shared lock released. No production action."
+  },
+  "private_logs": "/Users/knagel/Flash-iOS-Release/2026-11-26/native-drain-qualification-logs-01",
+  "private_live_evidence": "/Users/knagel/Flash-iOS-Release/2026-11-26/drain-qualification-01",
+  "log_sha256": {
+    "api.log": "89e81810e9f27deeab0689ac3369adca4888e4fbeae2284d5337ffbeb5ca92d9",
+    "dependencies.log": "cf7008f47e7b1f68524aabdc1cede783e0ca15c6845a492cb9fa8020a37430df",
+    "native-normal.log": "9ce39edff94018d258471ecc20e0292d8b4b9af7f9497b2fa8dba25491098f6d",
+    "races-final-20x11.log": "9812d5620f9dbc060595a1bbc57b0f81c6bf327d9e7e2c98ed1f152d800e1f86",
+    "profiles.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "native-unrestricted-optimized.log": "483a3810789885d6088fdcdb1e230db9fe7c4b62057b63322c4143cfa3794800",
+    "compiler.log": "2f695e8ead1d2404c2829c51b53b3e7082de6995b84e1840f2449e4e63dcb286",
+    "supervisor-native-optimized.log": "05feed28f38ff02f042182bbb803eb46a9d2929e281c31c7354706e2ea038053",
+    "profiles-with-tokenizer.log": "70acb5ef61bcd6725edd492ee91bd8f4bf3c7ca07737f3bdd21377cfe371ece8",
+    "races-20.log": "394de11d7703403cca2dbe4f3223b70d735135240c959f067dd6058d43888107",
+    "all-70-optimized.log": "76fbaf0aa24558e7caaa80c472b33c41bce3e4eeb9a6399c9a52ede72a50dae6",
+    "native-10-optimized.log": "60c3eae560471ad4a72ae3be58c6b86eeb080b67eb58b89dd51c027a0a5a91a7",
+    "final-73-optimized.log": "b99de03b998fd68678621682b5071ecc40d58787f28a3c37ca0654bc80207a8c",
+    "followup-help.log": "b1fb73eded0e5e6baf2fa28c0782825c692bd9db5c492da8624521d03ea73701",
+    "native-unrestricted-normal.log": "3d964c1770cdc459160538f4a25f39f4763a5f90b00fa2747713117ede5666d8",
+    "native-optimized.log": "1311ba674e9c610490dcb8acabc2096b334216d50932407c1d2725f1a47996ba",
+    "additional-live-01.log": "e2427d87b7110584641d507d490f4a49c9f0a4dca2dcd6260afa19c1f84608fb",
+    "api-verified.log": "4f7320bfed43260eba863ff85951e6081312f99c36699df8650d4689dab54033",
+    "native-11-normal.log": "afedbf367b070ccdd02ace5d03e1dea3cb1b771d0084fe3f2092485b6589d651",
+    "final-baseline-optimized.log": "00d4fc99904f1fe909375e38cf04c2999b36de8d9a60014797b3163c2956add9",
+    "final-baseline-normal.log": "e8c8362a76d916a267346fd060b6823f13aaacdf79654a8db33b9e65da919387",
+    "native-fixed-normal.log": "81ed6cccbb50ea53657dbb0853d53d063c573c7fe4e3a4820ceadae3cfb9107e",
+    "instrumented-70-optimized.log": "abed77b2f7ccfcd387e768bbada3db4376bfc15f018891b3e5cd833cd659e02f",
+    "tools-verified.log": "c8bbda39d1ed8ec23364622c252502c60cc35651d9cdd0895b4a1d76d82cad81",
+    "all-70-normal.log": "0e5ccc095178a96628cb8b41a109f8f9fc3412bcee8d08c6d40c0e1713ea0842",
+    "native-fixed-optimized.log": "2bdb6f43cd2231720e7ea3d8d646e1b4a36efe1d650c32bad1d511813745d159",
+    "uuid.log": "6963da631e44c7aba2f38c888ce1e2244a73492aa517f476b0e134780d9342cb",
+    "native-11-optimized.log": "a9bb90db624e9000ca6a9bcdfccf6ff948ea4b2759252790d606baad55f38e19",
+    "baseline-optimized.log": "ee4467cb183f25fa55d18e08e6a0ec5cf9136b28f83a5c9fdff04e41b72e9d80",
+    "sdk.log": "53e1ae253beb3b8a3b99dd2d4ec1eb641d392378329fcdccb560779fdf46de0b",
+    "tools.log": "c8bbda39d1ed8ec23364622c252502c60cc35651d9cdd0895b4a1d76d82cad81",
+    "final-73-normal.log": "cdb1f2ba83afbe76702989e9da38aeff928f67a9dad4e8512195c21f3ef4c8f8",
+    "native-10-normal.log": "24b82715397c0425a3f45726315b45801bcc4dc44bbb9467fee68cfb93c08938",
+    "native-selftest-exits.json": "0a89fe28f0313db9855b12b743747771ed43d0f268513e8f010d0f4778437f14",
+    "supervisor-native-normal.log": "8ab2a08a87aa58bbba662e837b14ee39f33551e3d0f1e601da88918ec420594c",
+    "warm-verified.log": "920bc98fc6287e7e149ee885a84b3b4e88eb8d5e6ce847414d35252498a8b450",
+    "live-qualification-02.log": "7b2b006f76d683163943f3b91c45a24e566685369e33e3c062b843ada0a41eca",
+    "checkpoint.log": "0de074caba9104b39cb21aaa18e2e1e76c24f5b791a8a71ccd2035934de41e1e",
+    "instrumented-70-normal.log": "499830b3d5a872b0f242f44f2c781c440f3bdc6e4bcf7bdd33dd0737fc2a5c68",
+    "live-qualification-03.log": "6fd82cb82ae1b38c3b2ce7094bbb55eaa782afcd4d6038a2be49f207f8a8f5d1",
+    "baseline-normal.log": "4bb63d2e33ed46122f77373c6f431d88be8253928d658fdcc77821c53deed589",
+    "live-qualification-01.log": "7b2b006f76d683163943f3b91c45a24e566685369e33e3c062b843ada0a41eca",
+    "profiles-verified.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "additional_live.py": "bfebfebfc7fad7191f911d0df107ccf2c6f8aed6077739d565e78ba8eda809b0",
+    "build.log": "b91a1c1dc0b85f24d3985e3520185385d3c1e2dc2439c070adbfebaaf175dbc2"
+  },
+  "native_core_status": "PASS_TWO_ISOLATED_RENEWALS",
+  "preserved_attempts": [
+    {
+      "directory": "drain-qualification-01",
+      "status": "FAIL_OR_BLOCKED",
+      "error": "owned child absent or exited"
+    },
+    {
+      "directory": "drain-qualification-02",
+      "status": "FAIL_OR_BLOCKED",
+      "error": "persistent checkpoint not restored"
+    }
+  ],
+  "core_stream": {
+    "finish": "length",
+    "usage": {
+      "prompt_tokens": 44,
+      "completion_tokens": 512,
+      "total_tokens": 556
+    },
+    "done": true,
+    "done_observed_at": 1795725491.496149
+  },
+  "active_at_drain": true,
+  "additional_status": "PASS_BOUNDED_ADDITIONAL",
+  "additional_cases": [
+    {
+      "case": "exact_context_budgets_and_preserved_resident",
+      "status": "PASS",
+      "at": 1795725600.3387961
+    },
+    {
+      "case": "streaming_client_disconnect_health_stale409",
+      "status": "PASS",
+      "at": 1795725604.085687
+    },
+    {
+      "case": "active_stream_queued_complete_partial_requests_and_drain",
+      "status": "PASS",
+      "at": 1795725636.654121
+    },
+    {
+      "case": "old_session_stale_full_history_resubmission",
+      "status": "PASS",
+      "at": 1795725651.591098
+    },
+    {
+      "case": "partial_tool_not_executable",
+      "status": "PASS",
+      "at": 1795725687.3523269
+    },
+    {
+      "case": "complete_harmless_tool_publication_during_drain",
+      "status": "PASS",
+      "at": 1795725690.831506
+    },
+    {
+      "case": "controlled_telemetry_loss_active_stream_no_DONE_no_restart",
+      "status": "PASS",
+      "at": 1795725708.498903
+    }
+  ],
+  "generations": [
+    {
+      "run": "drain-qualification-03",
+      "generation": "generation-01",
+      "pid": 97739,
+      "birth": 11959096393553,
+      "start": 1795725405.887511,
+      "end": 1795725491.589476,
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "minimum_host_available_bytes": 7550058496,
+      "maximum_rss_bytes": 2497232896,
+      "snapshots_restored": true,
+      "events": [
+        {
+          "event": "R_observed",
+          "at": 1795725409.012682,
+          "monotonic": 11.080429125,
+          "generation": 1,
+          "identity": [
+            97739,
+            11959096393553,
+            1
+          ]
+        },
+        {
+          "event": "D_sent",
+          "at": 1795725461.840853,
+          "monotonic": 63.908432375,
+          "generation": 1,
+          "identity": [
+            97739,
+            11959096393553,
+            1
+          ]
+        },
+        {
+          "event": "A_observed",
+          "at": 1795725491.543392,
+          "monotonic": 93.610877083,
+          "generation": 1,
+          "identity": [
+            97739,
+            11959096393553,
+            1
+          ]
+        },
+        {
+          "event": "owned_child_reaped",
+          "at": 1795725491.590045,
+          "monotonic": 93.657530333,
+          "generation": 1,
+          "identity": [
+            97739,
+            11959096393553,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "run": "drain-qualification-03",
+      "generation": "generation-02",
+      "pid": 98458,
+      "birth": 11961342549982,
+      "start": 1795725499.476202,
+      "end": 1795725551.834691,
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "minimum_host_available_bytes": 7546667008,
+      "maximum_rss_bytes": 1982431232,
+      "snapshots_restored": true,
+      "events": [
+        {
+          "event": "R_observed",
+          "at": 1795725502.507158,
+          "monotonic": 104.574608583,
+          "generation": 2,
+          "identity": [
+            98458,
+            11961342549982,
+            2
+          ]
+        },
+        {
+          "event": "D_sent",
+          "at": 1795725551.738783,
+          "monotonic": 153.806076666,
+          "generation": 2,
+          "identity": [
+            98458,
+            11961342549982,
+            2
+          ]
+        },
+        {
+          "event": "A_observed",
+          "at": 1795725551.746193,
+          "monotonic": 153.813487208,
+          "generation": 2,
+          "identity": [
+            98458,
+            11961342549982,
+            2
+          ]
+        },
+        {
+          "event": "owned_child_reaped",
+          "at": 1795725551.835671,
+          "monotonic": 153.902965458,
+          "generation": 2,
+          "identity": [
+            98458,
+            11961342549982,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "run": "drain-qualification-03",
+      "generation": "generation-03",
+      "pid": 98899,
+      "birth": 11962791440140,
+      "start": 1795725559.848028,
+      "end": 1795725565.812031,
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "minimum_host_available_bytes": 7787364352,
+      "maximum_rss_bytes": 1978646528,
+      "snapshots_restored": true,
+      "events": [
+        {
+          "event": "R_observed",
+          "at": 1795725562.897888,
+          "monotonic": 164.965146166,
+          "generation": 3,
+          "identity": [
+            98899,
+            11962791440140,
+            3
+          ]
+        },
+        {
+          "event": "D_sent",
+          "at": 1795725565.766614,
+          "monotonic": 167.833863666,
+          "generation": 3,
+          "identity": [
+            98899,
+            11962791440140,
+            3
+          ]
+        },
+        {
+          "event": "A_observed",
+          "at": 1795725565.770924,
+          "monotonic": 167.838173166,
+          "generation": 3,
+          "identity": [
+            98899,
+            11962791440140,
+            3
+          ]
+        },
+        {
+          "event": "owned_child_reaped",
+          "at": 1795725565.812667,
+          "monotonic": 167.879916875,
+          "generation": 3,
+          "identity": [
+            98899,
+            11962791440140,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "run": "drain-additional-01",
+      "generation": "generation-01",
+      "pid": 98958,
+      "birth": 11963530555879,
+      "start": 1795725590.6446059,
+      "end": 1795725636.7033138,
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "minimum_host_available_bytes": 7538278400,
+      "maximum_rss_bytes": 2504278016,
+      "snapshots_restored": true,
+      "events": [
+        {
+          "event": "R_observed",
+          "at": 1795725593.658196,
+          "monotonic": 10.86009475,
+          "generation": 1,
+          "identity": [
+            98958,
+            11963530555879,
+            1
+          ]
+        },
+        {
+          "event": "D_sent",
+          "at": 1795725607.052507,
+          "monotonic": 24.254363666,
+          "generation": 1,
+          "identity": [
+            98958,
+            11963530555879,
+            1
+          ]
+        },
+        {
+          "event": "A_observed",
+          "at": 1795725636.653868,
+          "monotonic": 53.855630208,
+          "generation": 1,
+          "identity": [
+            98958,
+            11963530555879,
+            1
+          ]
+        },
+        {
+          "event": "owned_child_reaped",
+          "at": 1795725636.7038631,
+          "monotonic": 53.905625166,
+          "generation": 1,
+          "identity": [
+            98958,
+            11963530555879,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "run": "drain-additional-01",
+      "generation": "generation-02",
+      "pid": 99115,
+      "birth": 11964828028605,
+      "start": 1795725644.708312,
+      "end": 1795725690.830828,
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "minimum_host_available_bytes": 7560085504,
+      "maximum_rss_bytes": 2310799360,
+      "snapshots_restored": true,
+      "events": [
+        {
+          "event": "R_observed",
+          "at": 1795725647.6221912,
+          "monotonic": 64.823918875,
+          "generation": 2,
+          "identity": [
+            99115,
+            11964828028605,
+            2
+          ]
+        },
+        {
+          "event": "D_sent",
+          "at": 1795725687.474464,
+          "monotonic": 104.676064375,
+          "generation": 2,
+          "identity": [
+            99115,
+            11964828028605,
+            2
+          ]
+        },
+        {
+          "event": "A_observed",
+          "at": 1795725690.773921,
+          "monotonic": 107.975511125,
+          "generation": 2,
+          "identity": [
+            99115,
+            11964828028605,
+            2
+          ]
+        },
+        {
+          "event": "owned_child_reaped",
+          "at": 1795725690.8314261,
+          "monotonic": 108.033016708,
+          "generation": 2,
+          "identity": [
+            99115,
+            11964828028605,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "run": "drain-additional-01",
+      "generation": "generation-03",
+      "pid": 99243,
+      "birth": 11966123714399,
+      "start": 1795725698.6925519,
+      "end": 1795725708.4982169,
+      "stop_reason": "telemetry_unavailable",
+      "exit": -15,
+      "minimum_host_available_bytes": 7532544000,
+      "maximum_rss_bytes": 2179350528,
+      "snapshots_restored": true,
+      "events": [
+        {
+          "event": "R_observed",
+          "at": 1795725701.811457,
+          "monotonic": 119.013012416,
+          "generation": 3,
+          "identity": [
+            99243,
+            11966123714399,
+            3
+          ]
+        }
+      ]
+    }
+  ],
+  "remaining_gates": [
+    "No operational install or production CLI authorization",
+    "Crash-safe journal and durable fault/restart-budget state",
+    "Persistent generation/client notification",
+    "Concurrent-policy and disk-full fault qualification",
+    "Some live-model failure permutations not run; deterministic tiny-child evidence distinguished"
+  ],
+  "private_additional_evidence": "/Users/knagel/Flash-iOS-Release/2026-11-26/drain-additional-01",
+  "source_test_sha256": {
+    "tools/native_drain_harness.c": "d4a04e2cb2dd81b8d0de7b9a067934fb44f92f0835742d2ee49ac15f36f28cd6",
+    "tools/test_native_drain.py": "8e499fc58455d0271b89e457c3bc490ed6b8b13d759f901c289f6d6b9ad39448",
+    "tools/native_drain_backend.py": "69d6afef4a95712a5a8d7ad0e3ff108d011794bbeaea5cfbaf556442a91c17f9",
+    "tools/qualify_native_drain.py": "8a974d5601226afa8a05109182735be588a7bb91bde79783af18bf47d58e4d6a",
+    "tools/qualify_native_drain_followup.py": "b1bc6ab1489f5eb905dbd4606eca0c8fe852cc28f3fcebf5f462e2f69f133cea",
+    "tools/test_native_drain_guards.py": "e9f4f10346f7a24edb88a6afcec57bb60b26a03446a2257e20385fb6f758779c"
+  }
+}
