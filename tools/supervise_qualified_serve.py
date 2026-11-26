@@ -13,7 +13,7 @@ def telemetry(probe,pid):
     if pid and not data['start_abstime']:raise ValueError('missing process birth identity')
     return data
 
-def supervise(command,env,out,sample,*,interval=0.5,max_seconds=21600,lock_path=LOCK,stop=None,cwd=None):
+def supervise(command,env,out,sample,*,interval=0.5,max_seconds=21600,lock_path=LOCK,stop=None,cwd=None,drain_channel=None):
     """sample(pid) injection exists for no-model tests, never a CLI bypass."""
     if not math.isfinite(interval) or not 0.05<=interval<=1:raise ValueError('interval must be0.05..1s')
     if not math.isfinite(max_seconds) or not 0<max_seconds<=21600:raise ValueError('invalid lifetime')
@@ -33,13 +33,23 @@ def supervise(command,env,out,sample,*,interval=0.5,max_seconds=21600,lock_path=
         # The child inherits the same lock: parent death does not release it
         # while the model is still alive. The supervisor never unlinks the lock.
         with (out/'child.log').open('x') as log,(out/'telemetry.jsonl').open('x') as trace:
+            child_env=dict(env)
+            child_env.pop("FLASH_SERVE_DRAIN_FD",None)
+            child_fds=(lockfd,)
+            if drain_channel is not None:
+                fd=drain_channel.child_fd()
+                child_env["FLASH_SERVE_DRAIN_FD"]=str(fd)
+                child_fds+=(fd,)
             child=subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,
-                                   env=env,start_new_session=True,pass_fds=(lockfd,),cwd=cwd)
+                                   env=child_env,start_new_session=True,pass_fds=child_fds,cwd=cwd)
+            if drain_channel is not None:drain_channel.attach(child)
             report.update(model_started=True,pid=child.pid,status='RUNNING');save()
             begin=time.monotonic();birth=None
             while child.poll() is None:
-                if stop.is_set():report['stop_reason']='operator_cancel';break
                 if time.monotonic()-begin>=max_seconds:report['stop_reason']='lifetime_deadline';break
+                if stop.is_set():
+                    report['stop_reason']='drained_renewal' if drain_channel is not None and drain_channel.acknowledged() else 'operator_cancel'
+                    break
                 try:
                     data=sample(child.pid)
                     if birth is None:birth=data['start_abstime']
@@ -69,8 +79,11 @@ def supervise(command,env,out,sample,*,interval=0.5,max_seconds=21600,lock_path=
             except ProcessLookupError:pass
             child.wait(timeout=3)
     finally:
-        report['ended']=time.time();save()
-        if lockfd is not None:os.close(lockfd)
+        try:
+            report['ended']=time.time();save()
+        finally:
+            if drain_channel is not None:drain_channel.close_child()
+            if lockfd is not None:os.close(lockfd)
     return report
 
 def validate_production_plan(path,binary,model,root,now=None):
