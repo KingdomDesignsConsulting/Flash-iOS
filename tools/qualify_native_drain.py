@@ -80,7 +80,7 @@ def stream_across_boundary(b,seen,state):
                     usage=e['usage']
         need(seen.is_set() and done and finish in ('stop','length'),'incomplete SSE stream')
         need(usage['total_tokens']==usage['prompt_tokens']+usage['completion_tokens'],'SSE usage mismatch')
-        state.update(events=events,finish=finish,usage=usage,done=True)
+        state.update(events=events,finish=finish,usage=usage,done=True,done_observed_at=time.time(),done_observed_monotonic=time.monotonic())
     except Exception as e:state['error']=str(e)
 
 def main():

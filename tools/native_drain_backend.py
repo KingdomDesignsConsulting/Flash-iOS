@@ -43,6 +43,10 @@ class NativeDrainBackend:
                       PYTHONPYCACHEPREFIX=str(self.out/'pycache'),
                       FLASH_SERVE_QUALIFIED_GPU_ONLY='1',FLASH_FE027_NUMERICS='63')
 
+    def _event(self,kind,**fields):
+        with (self.run_dir/'drain-events.jsonl').open('a') as f:
+            f.write(json.dumps(dict(event=kind,at=time.time(),monotonic=time.monotonic(),generation=self.generation,**fields))+'\n')
+
     def port_free(self):
         try:
             with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as s:
@@ -95,6 +99,8 @@ class NativeDrainBackend:
                 time.sleep(.025)
             channel.ready(max(.001,deadline-time.monotonic()))
             self.ident=self.identity()
+            self._ack_recorded=False
+            self._event('R_observed',identity=self.ident)
             self.resources()
             (run_dir/'drain-generation.json').write_text(json.dumps({
                 'generation':self.generation,'identity':self.ident,
@@ -158,11 +164,16 @@ class NativeDrainBackend:
     def close_admission(self,i):
         self._require_identity(i)
         self.channel.request()
+        self._event('D_sent',identity=i)
         return True # intent only: idle() is the actual barrier proof
 
     def idle(self,i):
         self._require_identity(i)
-        return self.channel.idle()
+        ack=self.channel.idle()
+        if ack and not self._ack_recorded:
+            self._event('A_observed',identity=i)
+            self._ack_recorded=True
+        return ack
 
     def stop_owned(self,i):
         self._require_identity(i)
@@ -175,6 +186,7 @@ class NativeDrainBackend:
              and self.result.get('stop_reason')=='drained_renewal'
              and self.result.get('exit')==-signal.SIGTERM,'not a clean drained renewal: '+str(self.result))
         need(self.channel.child.poll() is not None,'child not reaped')
+        self._event('owned_child_reaped',identity=i,result=self.result)
         self.channel.close()
 
     def exited(self,i):
