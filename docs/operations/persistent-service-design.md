@@ -1,0 +1,39 @@
+# Persistent service coordinator design — 2026-11-26
+
+Development branch `work/persistent-service-coordinator-20261126`, based on06074025eb08b2ab2149b7eb158c2d159f5b8ab8. Production and its installed supervisor remain untouched. Native source2affa231958292feec6669c1a270eef839c165b1/binary0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70/probe17c5b9f8fc596e95a9336c0f4f936c836d9e3a0ee927f470d8dd308b97280c1e are reused byte-for-byte; no rebuild, arithmetic, context, checkpoint-format or selective-identity change.
+
+## Authority and process ownership
+
+`tools/flash-service` dispatches `persistent_service.py`. In a managed installation the hierarchy is per-user launchd → coordinator → spawned Python supervisor worker (`service_backend.py`) → native model. The worker retains the accepted `supervise_qualified_serve.py` resource guardian and private native R/D/A channel. It does not use a Terminal or detach the inference child from supervision. Production installation requires a **separate** approved/complete identity-bound `production-installation.json`; none was issued. Port11251 qualification is distinct from production11241. No production label is bootstrapped by development commands.
+
+Operational state is restricted to local user `~/Library/Application Support/Flash-iOS/` descendants, owner0700, no symlink ancestors, no allow ACL on the private directory, no tmp/Drive/source-tree state. Journal and companions must be regular owner0600 single-link files. Control socket0600 is in that directory; each peer is authenticated to the same UID using Darwin getpeereid (Linux SO_PEERCRED for portability). Administrative commands are JSON, bounded64KiB and never HTTP. Unknown commands cannot supply PIDs, signals, executables or arbitrary argv.
+
+A private stable coordinator flock is never unlinked. The original per-user inherited model lock remains mandatory, plus owned port and process birth checks. Startup never adopts a saved PID. Unclean prior journal state or stale control socket blocks startup. Explicit fault acknowledgment verifies current artifacts, free port/model lock and that known unreaped model PID+birth identities no longer match. It never signals them. A reservation with no trustworthy child identity and no recorded cleanup remains blocked for manual ownership evidence; a note alone cannot unlock it.
+
+## Journal and state transitions
+
+`service_journal.py`: SQLite WAL, synchronous=FULL, fullfsync=ON, BEGIN IMMEDIATE transactions, quick_check, guarded file identities. Tables: meta (installation UUID/state/coordinator/high-water wall time/current/prior generation), launches (UUID reservation, policy hash, wall time, model identity, readiness/reaping), append-only-by-API events (including the approved authorization snapshot and supervisor/coordinator identities), faults (category/reason/ack timestamp). No code path deletes launch/fault history.
+
+Authority progresses STOPPED → VERIFYING → committed STARTING reservation → identified child → RUNNING → DRAINING → observed native A → reaped/VERIFYING → next committed reservation. Clean final shutdown alone publishes STOPPED after supervisor-worker exit. Crash after reservation, spawn, D/A, reaping or before generation publication remains ambiguous and blocks the next coordinator. Reservation is consumed **before worker/model creation**; count is not refunded after failed startup. Reaping evidence on fault cleanup is recorded when the owned RPC confirms it.
+
+Safety faults and authorization exhaustion are separately categorized; scheduled/operator stops are ordinary events. Faults have an additional atomic, fsynced fault.blocked marker. If journal/status durability fails, cleanup occurs and no subsequent launch is permitted. Corrupt/missing journals are never silently recreated; constructor failure after owning the coordinator lock also attempts a durable marker. Total storage failure cannot guarantee a new fault record, but no model launch follows the failed write; unresolved existing launch state must be reconciled manually. SQLite settings/crash tests are not a power-cut or disk-failure recovery proof.
+
+## Recurring authorization and accounting
+
+Distinct `flash-persistent-service-v1` policy, operator UID/installation UUID, explicit approved/revoked values, exact native/source/probe/coordinator/interpreter/model/profile/recovery bindings. Complete native48-file and local Python import closure checks,49 model contents and stable per-file stats, fallback identity/availability. Neither expired cutover authorization nor a filename grants renewal. The template is unapproved with invalid dates/placeholders.
+
+Finite validity <=31days supports a proposed30day operating period, not permission already granted. Defaults: renew19800s, process maximum21600s, minimum interval18000s, rolling5 launches/86400s, cumulative launch ceiling150. The cumulative ceiling is **per installation across policy copies/replacements**, not a fresh allowance per approval file; later explicit review can raise the ceiling (implementation cap1000) without deleting charged reservations. Rolling/minimum intervals survive restart/reboot. Backward wall-clock movement blocks; forward expiry blocks. Active lifetime is monotonic, independently enforced by the worker guardian. Clock fences are never automatically rebased by acknowledgment.
+
+Policy and installation record identity are pinned for a coordinator lifetime and rechecked continuously. Expiry/revocation/replacement requests native drainage, permits admitted work to finish within the existing hard deadline, then faults without relaunch. Full verification precedes each launch. A final pre-spawn policy/install check and fresh memory sample close the GPU-wait expiry race. New processes always retain mask63, N128, native32768 admission,6GiB host reserve,<16GiB RSS, three GPU readings<30 and cooperative exclusivity. No automatic legacy rollback.
+
+## Generations and clients
+
+Each reserved process has a unique persistent UUID; publication occurs only after authenticated native R, health/model, bounded READY/EOS/usage, compatible checkpoint restoration and actual prefix reuse. `status.json` is atomically replaced and directory-fsynced. The owner-only control socket supplies live status; a saved PID/status file alone never establishes liveness. Ownership verification is serialized with intentional shutdown to avoid false faults during reaping. Offline status explicitly marks unknown ownership and preserves historical state separately.
+
+`flash-service status --json` reports generation/prior generation, readiness/ownership, endpoint/model, binary, startup/renewal/lifetime/auth/budget fields, memory/limits, restore/recovery and fault state (some fields are null when unobservable). Static flash_profile, evolving API session_id and service-generation UUID are separate. Clients stop sending while not ready; on a new generation discard old resident IDs and resend full history. A completed tool remains completed; uncertain external effects are never blindly retried. Inference API/templates remain unchanged; no Work B/GUI/MCP integration.
+
+## Qualification-only controls
+
+Fault injection requires an explicitly approved <=2hour policy on11251 with named qualification_faults. Production11241 and long-lived policies cannot authorize it. `qualify-fault` is peer-authenticated and otherwise refused without enqueuing. Worker injection uses only its own Popen object or a controlled telemetry exception after real resources are checked; it never accepts an arbitrary PID or weakens thresholds. All public policy examples have no fault permissions and approved=false.
+
+Live qualification and operational disposition are in the accompanying report. No unattended-operation claim follows solely from model-free or earlier native-renewal tests.

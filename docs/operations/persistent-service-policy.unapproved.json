@@ -1,0 +1,72 @@
+{
+  "kind": "flash-persistent-service-v1",
+  "approved": false,
+  "revoked": false,
+  "installation": "UNPROVISIONED",
+  "uid": 501,
+  "coordinator_source": "REVIEW_REQUIRED",
+  "valid_from": 0,
+  "valid_until": 0,
+  "native_source": "2affa231958292feec6669c1a270eef839c165b1",
+  "binary_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+  "probe_sha256": "17c5b9f8fc596e95a9336c0f4f936c836d9e3a0ee927f470d8dd308b97280c1e",
+  "port": 11251,
+  "host_min": 6442450944,
+  "rss_max": 17179869184,
+  "max_process_seconds": 21600,
+  "minimum_interval": 18000,
+  "renew_seconds": 19800,
+  "rolling_seconds": 86400,
+  "rolling_launches": 5,
+  "max_launches": 150,
+  "restart_reasons": [
+    "scheduled",
+    "operator"
+  ],
+  "qualification_faults": [],
+  "profile": "main-agent",
+  "runtime_root": "/REVIEW/stable/runtime",
+  "model_root": "/REVIEW/model",
+  "assets": {
+    "candidate": {
+      "path": "/REVIEW/candidate",
+      "sha256": "REQUIRED"
+    },
+    "model": {
+      "path": "/REVIEW/model",
+      "sha256": "REQUIRED"
+    },
+    "profile": {
+      "path": "/REVIEW/profile",
+      "sha256": "REQUIRED"
+    },
+    "recovery_archive": {
+      "path": "/REVIEW/recovery_archive",
+      "sha256": "REQUIRED"
+    },
+    "recovery_selection": {
+      "path": "/REVIEW/recovery_selection",
+      "sha256": "REQUIRED"
+    },
+    "coordinator": {
+      "path": "/REVIEW/coordinator",
+      "sha256": "REQUIRED"
+    },
+    "supervisor": {
+      "path": "/REVIEW/supervisor",
+      "sha256": "REQUIRED"
+    },
+    "probe": {
+      "path": "/REVIEW/probe",
+      "sha256": "REQUIRED"
+    },
+    "ready_request": {
+      "path": "/REVIEW/ready_request",
+      "sha256": "REQUIRED"
+    },
+    "interpreter": {
+      "path": "/REVIEW/interpreter",
+      "sha256": "REQUIRED"
+    }
+  }
+}

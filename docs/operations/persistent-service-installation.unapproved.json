@@ -1,0 +1,14 @@
+{
+  "kind": "flash-production-installation-v1",
+  "approved": false,
+  "complete": false,
+  "uid": "REVIEW_REQUIRED",
+  "installation": "REVIEW_REQUIRED",
+  "state_root": "REVIEW_REQUIRED",
+  "runtime_root": "REVIEW_REQUIRED",
+  "native_source": "2affa231958292feec6669c1a270eef839c165b1",
+  "native_binary_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+  "coordinator_source": "REVIEW_REQUIRED",
+  "label": "net.kingdomdesigns.flash-ios.service",
+  "port": 11241
+}

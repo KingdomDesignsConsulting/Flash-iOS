@@ -1,0 +1,109 @@
+{
+  "disposition": "CONDITIONAL \u2014 SPECIFIC OPERATIONAL GATES REMAIN",
+  "date": "2026-11-26",
+  "base_commit": "06074025eb08b2ab2149b7eb158c2d159f5b8ab8",
+  "runtime_core_test_commit": "d53556ccc2d9b22c0eece3d7f74ae758c765e4b9",
+  "implementation_commit": "555996ab903f6fdc9d2c400acd54fd6d720f16ec",
+  "native_source": "2affa231958292feec6669c1a270eef839c165b1",
+  "native_binary_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+  "probe_sha256": "17c5b9f8fc596e95a9336c0f4f936c836d9e3a0ee927f470d8dd308b97280c1e",
+  "native_rebuilt": false,
+  "production_modified": false,
+  "production_endpoint_contacted": false,
+  "model_free_tests": {
+    "normal": 118,
+    "optimized": 118,
+    "new_persistent_methods": 45,
+    "accepted_baseline_methods": 73,
+    "wrapper_fixed_interpreter_smoke": "PASS with PATH unavailable"
+  },
+  "sqlite": {
+    "journal_mode": "WAL",
+    "synchronous": "FULL",
+    "fullfsync": "ON requested",
+    "physical_power_loss": "NOT RUN"
+  },
+  "launchagent_model_free": {
+    "status": "PASS_TINY_SQLITE_LAUNCHAGENT",
+    "label": "net.kingdomdesigns.flash-ios.qualification.sqlite.622242b09daf4e2ab9fb39762947f418",
+    "production_label_used": false,
+    "model_started": false,
+    "private_evidence": "/Users/knagel/Library/Application Support/Flash-iOS/Qualification/20261126/launchd-fixture-b57b89b3407544fea471856639e96300/result.json"
+  },
+  "staged_artifact_verification": {
+    "status": "PASS_ARTIFACTS_ONLY",
+    "source": "555996ab903f6fdc9d2c400acd54fd6d720f16ec",
+    "native_binary_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+    "probe_sha256": "17c5b9f8fc596e95a9336c0f4f936c836d9e3a0ee927f470d8dd308b97280c1e",
+    "model_files": 49,
+    "native_files": 48,
+    "python_files": 12,
+    "approved": false,
+    "launches": 0,
+    "completed": 1795732906.2249348
+  },
+  "private_test_evidence": "/Users/knagel/Library/Application Support/Flash-iOS/Qualification/20261126/service-01/evidence/model-free-final",
+  "test_log_sha256": {
+    "service-bound-optimized.log": "d05117bfac6449958182ffafa775cb61f7708e4fb95736ff977c29b180206a64",
+    "service-transition-optimized.log": "ff3f7b725c9fae088b06440230798790d6efb5d75e9e637e3a7aa6bfb1ad9e2a",
+    "combined-final-normal.log": "726dc69c5ca5d81031bfb6d22106194a45b61a2c95398a43f6b4599a0b013cee",
+    "persistent-revised-normal.log": "efbc4feee15ba654a1f132c9de0a24b86fb9310147ec1ebcb2557c4213be77a5",
+    "control-boundary-worker.log": "75c1d16703c2ea214e12d5f466d7cf509e556addae435c4a721faeedb255ecd0",
+    "persistent-32-optimized.log": "f154be5a7c474ceb4183598db6f55219e37ee78aebd541b752e94c6e2ff7df48",
+    "service-freeze-optimized.log": "bce35ddc2d4dd37453e112b0a408692852012dc5d510c104bcb46201a0147ba7",
+    "combined-final-optimized.log": "e5e9636e36f2d629c0d6e0dc1473813c540703d27db96641f01dc8971d1bada5",
+    "status-race-optimized.log": "bd000d526df3b4216a4230932c34724c33a66cd46f02692f562bdb6ff8fd90cd",
+    "control-boundary-worker-fixed.log": "31c4fc4645a2f093e3dc765abd1c30e8364915a2895aec87b30e84617ac23823",
+    "final-118-optimized.log": "28ac4ccd801c07685a52d9e7b8e37765c2ef4f1a67ffdf54d10421ea2045a7de",
+    "service-freeze-normal.log": "4b27a8c7b0a944c782bb9dd17d118d53bc7ae0a0632826f4c7e7c0fb0aa5060f",
+    "persistent-release-optimized.log": "3753362257af124598bbaed2058daa0f73ddc905e5579f5c4c4496b7e227c25a",
+    "live-driver-help.log": "1e5f3f94b738bf733cf3ac14acb6d274161f35ee84c1056e9ac499bbda3e0794",
+    "frozen-d6f-optimized.log": "6a5e3b6278c8e19253286a07857fe35b3260dade4f9cf8fdb25e91b7457bca35",
+    "combined-optimized.log": "01c3f16a3d12c7818060a9970d052dc7b2545775ad4ac28ec8a2b5b9e5ef7a33",
+    "persistent-30-optimized.log": "a14c9941ea3047ffa17ecea4bfa498c5b0c61f55b1da873d5a387f2d2359f279",
+    "combined-normal.log": "0ee7b9bbd763aedfde82e3cac2d57b32bea64b164a98201c1eff9d5d9a25326a",
+    "service-transition-normal.log": "81717bfec86b5f1e7e84d047d135078e844adbefde7006046fb47f468c629148",
+    "persistent-initial-normal.log": "69864fea15f1062328fb68bf725d6874898423db6138e214dc4a3dfd5b0d09ef",
+    "persistent-30-normal.log": "94db17402f20523dcb5919daf0a616ae2aa63f4ea7518c86f5637af2fc215e42",
+    "final-all-optimized.log": "cbdbf86f1e3442d06cc938eb94ec303e89967e50234803638e3d3b06c6992178",
+    "persistent-final-normal.log": "614901af2d9e791cc2a9eaf3ab93e0f10833fd216f4c73d0281355034c77e65b",
+    "final-118-normal.log": "e3a8231cbe65a3e490eb5f41f94110eab2ff108ed9dffcd8f9ec701b234f6722",
+    "frozen-d6f-normal.log": "988fc65fac1f01ec6f98980ce363a4776deb5c4677705de7ce7e5cf9bd435d3a",
+    "persistent-release-normal.log": "c3236b0ad2d8c01319e33c6726e0be26ca45de9e8bbee22e81280900a8de7739",
+    "persistent-final-optimized.log": "35b1b7267d8da352cd9359d31aa9f8b7824d05d5740c43dee1927c8cdf829a41",
+    "service-bound-normal.log": "efb44fa61030c995bff52b9c92f15167c0824fa41756006777e69077803e9b80",
+    "status-race-normal.log": "cb0db48125185f5731d64ec2e31426e833d1b8a4d1481eb52e919da1e4acd319",
+    "final-all-normal.log": "a5b2c20da9d7ddf4e59b7ba6375c75d49c7c37344d6378cab909ea3f464a15f0",
+    "persistent-32-normal.log": "6751b19634079cad66e7d875edbcb1d1cedf3ca1227a191547995c9643cb6e2d"
+  },
+  "live": {
+    "status": "NOT RUN",
+    "reason": "Required new exclusive-model window confirmation has not been received",
+    "journal_reservations": 0,
+    "policy_approved": false,
+    "prepared_driver": "tools/qualify_persistent_service.py",
+    "groups_pending": [
+      "stable relocation/rebuild/restore",
+      "four actual generations/three renewals/SSE",
+      "coordinator interruption/restart",
+      "persistent telemetry and owned exit faults",
+      "actual coordinator/model LaunchAgent management",
+      "accepted incomplete HTTP body deadline"
+    ]
+  },
+  "remaining_gates": {
+    "RN05-RN11": "Targeted live integration qualification and repairs if needed; physical logout/reboot/storage-loss limits explicitly retained",
+    "RN12": "Separate production installation/migration authorization not granted"
+  },
+  "source_files": [
+    "tools/persistent_service.py",
+    "tools/service_backend.py",
+    "tools/service_journal.py",
+    "tools/service_policy.py",
+    "tools/flash-service",
+    "tools/supervise_qualified_serve.py",
+    "tools/native_drain_backend.py",
+    "tools/test_persistent_service.py",
+    "tools/qualify_persistent_service.py"
+  ]
+}
