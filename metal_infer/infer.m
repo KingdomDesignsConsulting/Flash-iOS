@@ -54,6 +54,7 @@
 #include <time.h>
 #include <mach/mach_time.h>
 #include "flash_serve_admission.h"
+#include "flash_serve_drain.h"
 #include <math.h>
 #include <getopt.h>
 #include <pthread.h>
@@ -20355,14 +20356,38 @@ printf("[serve] Tool API revision 9.4 — bounded cache + malformed-tool recover
 #ifdef FLASH_SESSION_STATE_DIAGNOSTICS
     if(sd_enabled())sd_write(@"server.json",@{@"server_pid":@(getpid()),@"port":@(port),@"limit":@(SESSION_DIAG_LIMIT),@"gpu_kv_capacity":@(GPU_KV_SEQ),@"scalar_qualification":@(!g_prefill_nrow_runtime_enabled)});
 #endif
+    if (flash_drain_enabled()) {
+        int flags=fcntl(server_fd,F_GETFL);
+        if (flags<0 || fcntl(server_fd,F_SETFL,flags|O_NONBLOCK)<0 ||
+            flash_drain_send('R')<0) {
+            flash_drain_finish(server_fd,FLASH_DRAIN_ERROR); return;
+        }
+    }
 	fprintf(stderr, "[serve] Listening on http://127.0.0.1:%d\n[serve] Ready\n", port);
 
 	for (;;) {
         g_qualified_resource_guard.active = 0;
+        if (flash_drain_enabled()) {
+            int state=flash_drain_wait(server_fd);
+            if (state!=FLASH_DRAIN_OPEN) {
+                flash_drain_finish(server_fd,state); return;
+            }
+        }
 		struct sockaddr_in client_addr;
 		socklen_t client_len = sizeof(client_addr);
 		int client_fd = accept(server_fd, (struct sockaddr *)&client_addr, &client_len);
-		if (client_fd < 0) { perror("accept"); continue; }
+		if (client_fd < 0) {
+            if (flash_drain_enabled() && (errno==EAGAIN || errno==EWOULDBLOCK || errno==EINTR)) continue;
+            perror("accept");
+            if (flash_drain_enabled()) { flash_drain_finish(server_fd,FLASH_DRAIN_ERROR); return; }
+            continue;
+        }
+        if (flash_drain_enabled()) {
+            int flags=fcntl(client_fd,F_GETFL);
+            if (flags<0 || fcntl(client_fd,F_SETFL,flags&~O_NONBLOCK)<0) {
+                close(client_fd); flash_drain_finish(server_fd,FLASH_DRAIN_ERROR); return;
+            }
+        }
 
 		struct timeval recv_timeout = { .tv_sec = 30, .tv_usec = 0 };
 		struct timeval send_timeout = { .tv_sec = 30, .tv_usec = 0 };
@@ -20406,6 +20431,22 @@ printf("[serve] Tool API revision 9.4 — bounded cache + malformed-tool recover
 		}
 		if (reqlen <= 0) { free(reqbuf); close(client_fd); continue; }
 
+        // Last admission check before dispatch or mutation of model/session state.
+        // A request that passes this check precedes the drain barrier.
+        if (flash_drain_enabled()) {
+            int state=flash_drain_pending();
+            if (state!=FLASH_DRAIN_OPEN) {
+                if (state==FLASH_DRAIN_REQUEST)
+                    http_write_str(client_fd,
+                        "HTTP/1.1 503 Service Unavailable\r\n"
+                        "Content-Type: application/json\r\n"
+                        "Access-Control-Allow-Origin: *\r\n"
+                        "Retry-After: 5\r\nConnection: close\r\n\r\n"
+                        "{\"error\":\"server draining; request not admitted\",\"request_admitted\":false}\n");
+                free(reqbuf); close(client_fd);
+                flash_drain_finish(server_fd,state); return;
+            }
+        }
 		// Parse method and path from first line
 		char method[16] = {0}, path[256] = {0};
 		sscanf(reqbuf, "%15s %255s", method, path);
@@ -22553,6 +22594,10 @@ printf("  --tool-prefix-cache-mb N  Dynamic tool-prefix RAM budget in MiB (defau
 
 int main(int argc, char **argv) {
 	@autoreleasepool {
+        if (flash_drain_init()<0) {
+            fprintf(stderr, "[drain] invalid inherited control descriptor\n");
+            return 1;
+        }
 		// Initialize fallback model config before loading the selected model
 		config_init_defaults();
 
