@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Persistent isolated coordinator. Production installation remains RN-12 gated."""
 import argparse,contextlib,fcntl,json,os,pathlib,plistlib,queue,signal,socket,sqlite3,sys,threading,time,uuid
-from service_journal import Journal,ServiceFault,require,private_dir,atomic_json
+from service_journal import Journal,ServiceFault,require,private_dir,atomic_json,check_database_files
 from service_policy import load,verify,template,BINARY,SOURCE,installation_gate
 from supervised_renewal import coordinator_lock,owned_json
 P=pathlib.Path
@@ -162,7 +162,7 @@ def backend_factory(p,runs,verify_launch,policy_path,state_root):
 def provision(root):
  require(not root.exists(),'refuse to overwrite service state');root.mkdir(mode=0o700,parents=True);local_root(root);j=Journal(root,create=True);installation=j.meta()['installation'];j.close();atomic_json(root/'policy.unapproved.json',template(installation));return {'installation':installation,'policy':str(root/'policy.unapproved.json'),'approved':False}
 def readonly(root):
- private_dir(root);db=root/'journal.sqlite3';require(db.is_file() and not db.is_symlink(),'missing journal');c=sqlite3.connect(db.as_uri()+'?mode=ro',uri=True);c.row_factory=sqlite3.Row
+ private_dir(root);db=root/'journal.sqlite3';check_database_files(db);c=sqlite3.connect(db.as_uri()+'?mode=ro',uri=True);c.row_factory=sqlite3.Row
  try:
   require(c.execute('PRAGMA quick_check').fetchone()[0]=='ok','journal corrupt');m=dict(c.execute('SELECT * FROM meta').fetchone());launches=c.execute('SELECT count(*) FROM launches').fetchone()[0];fault=c.execute('SELECT reason,category FROM faults WHERE acknowledged IS NULL ORDER BY id DESC LIMIT 1').fetchone()
   try:cached=json.loads((root/'status.json').read_text())
@@ -250,6 +250,7 @@ def main():
      kicked=subprocess.run(['launchctl','kickstart',domain+'/'+label],capture_output=True,text=True)
      result.update(installed=True,label=label,production=False,kickstart_exit=kicked.returncode)
    elif a.command=='logs':
+    readonly(root)
     c=sqlite3.connect((root/'journal.sqlite3').as_uri()+'?mode=ro',uri=True);result={'events':[{'wall':w,'kind':k} for w,k in c.execute('SELECT wall,kind FROM events ORDER BY id DESC LIMIT 100')]};c.close()
    elif a.command=='acknowledge-fault':
     with coordinator_lock(root/'coordinator.lock'):

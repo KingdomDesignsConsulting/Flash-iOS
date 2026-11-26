@@ -302,4 +302,12 @@ class CorruptionLatchTests(unittest.TestCase):
     self.assertEqual(service.main(),3)
    self.assertTrue((root/'fault.blocked').exists())
 
+
+class ReadonlyIdentityTests(unittest.TestCase):
+ def test_check_status_rejects_wrong_journal_mode(self):
+  from persistent_service import readonly
+  with tempfile.TemporaryDirectory() as t:
+   root=P(t).resolve();root.chmod(0o700);j=Journal(root,create=True);j.close();(root/'journal.sqlite3').chmod(0o644)
+   with self.assertRaises(ServiceFault):readonly(root)
+
 if __name__=='__main__':unittest.main()

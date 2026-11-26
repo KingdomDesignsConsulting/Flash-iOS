@@ -28,6 +28,13 @@ def atomic_json(path,data):
   finally:os.close(d)
  finally:
   if tmp.exists():tmp.unlink()
+def check_database_files(path):
+ path=P(path)
+ for index,p in enumerate([path,P(str(path)+'-wal'),P(str(path)+'-shm')]):
+  if p.exists() or p.is_symlink():
+   s=p.lstat();require(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o600,'unsafe SQLite file ownership/type/mode')
+  else:require(index!=0,'missing journal')
+
 class Journal:
  def __init__(self,root,create=False):
   self.root=private_dir(root);self.path=self.root/'journal.sqlite3';self.marker=self.root/'fault.blocked'
@@ -51,11 +58,7 @@ COMMIT;''')
   except Exception:
    self.db.close();raise
  def close(self):self.db.close()
- def companions(self):
-  for suffix in ['-wal','-shm']:
-   p=P(str(self.path)+suffix)
-   if p.exists() or p.is_symlink():
-    s=p.lstat();require(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o600,'unsafe SQLite companion')
+ def companions(self):check_database_files(self.path)
  def guard(self):
   private_dir(self.root);self.companions();require(not self.path.is_symlink() and self.path.stat().st_ino==self.inode,'journal replaced');require(self.path.stat().st_uid==os.getuid() and stat.S_IMODE(self.path.stat().st_mode)==0o600,'journal ownership changed')
  @contextlib.contextmanager

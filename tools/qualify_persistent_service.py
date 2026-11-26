@@ -2,7 +2,7 @@
 """Actual-model qualification only; explicit exclusive window and fixture approval.
 Never installs production. Run only against a fresh private staged installation.
 """
-import argparse,fcntl,json,os,pathlib,signal,socket,sqlite3,subprocess,sys,threading,time,urllib.request,urllib.error,uuid
+import argparse,fcntl,hashlib,json,os,pathlib,signal,socket,sqlite3,subprocess,sys,threading,time,urllib.request,urllib.error,uuid
 from service_journal import require,atomic_json
 from supervise_qualified_serve import LOCK
 P=pathlib.Path
@@ -11,7 +11,7 @@ def main():
  ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--runtime',type=P,required=True);ap.add_argument('--root',type=P,required=True);ap.add_argument('--out',type=P,required=True);ap.add_argument('--operator-exclusive-model',action='store_true',required=True);ap.add_argument('--approve-isolated-fixture',action='store_true',required=True);a=ap.parse_args();os.umask(0o077);a.out.mkdir(parents=True,mode=0o700,exist_ok=False)
  require(a.operator_exclusive_model and a.approve_isolated_fixture,'explicit isolated qualification authorization required')
  policy_path=a.root/'qualification-policy.approved.json';policy=json.loads((a.root/'qualification-policy.unapproved.json').read_text());require(policy['port']==11251,'isolated port only')
- cli_path=a.runtime/'tools/persistent_service.py';env=dict(PATH='/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin',HOME=str(P.home()),LANG='en_US.UTF-8',PYTHONPYCACHEPREFIX=str(a.root/'pycache'));report={'status':'INCOMPLETE','production_access':False,'cases':[],'started':time.time()};owned=[];label=None
+ cli_path=a.runtime/'tools/persistent_service.py';env=dict(PATH='/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin',HOME=str(P.home()),LANG='en_US.UTF-8',PYTHONPYCACHEPREFIX=str(a.root/'pycache'));report={'status':'INCOMPLETE','production_access':False,'cases':[],'started':time.time(),'native_source':policy['native_source'],'native_binary_sha256':policy['binary_sha256'],'probe_sha256':policy['probe_sha256'],'coordinator_source':policy['coordinator_source'],'installation':policy['installation'],'driver_sha256':hashlib.sha256(P(__file__).read_bytes()).hexdigest()};owned=[];label=None
  def save():atomic_json(a.out/'result.json',report)
  def record(name,**v):report['cases'].append(dict(case=name,status='PASS',at=time.time(),**v));save();print('PASS',name,flush=True)
  def sql(query,args=()):
@@ -74,7 +74,7 @@ def main():
   require(count()==0 and state()=='STOPPED','fresh journal required; never reset an earlier attempt')
   # Metadata-only production listener check, never a production HTTP request.
   r=subprocess.run(['lsof','-nP','-iTCP:11241','-sTCP:LISTEN'],capture_output=True,text=True);require(not r.stdout.strip(),'production listener exists; exclusive window not established')
-  policy.update(approved=True,valid_from=time.time()-1,valid_until=time.time()+7190,renew_seconds=60,minimum_interval=60,max_launches=30,rolling_seconds=7200,rolling_launches=30,qualification_faults=['telemetry','child-exit']);atomic_json(policy_path,policy)
+  policy.update(approved=True,valid_from=time.time()-1,valid_until=time.time()+7190,renew_seconds=60,minimum_interval=60,max_launches=30,rolling_seconds=7200,rolling_launches=30,qualification_faults=['telemetry','child-exit']);atomic_json(policy_path,policy);report['policy_sha256']=hashlib.sha256(policy_path.read_bytes()).hexdigest()
   cli('check');seed=spawn('relocation-seed');seed.wait(timeout=240);forbid_resource_retry();require(seed.returncode==3 and state()=='FAULTED','relocation must refuse old checkpoint naturally')
   faults=sql('SELECT * FROM faults');require('checkpoint restore/reuse failed' in faults[-1]['reason'],'unexpected seed failure');record('relocated_checkpoint_rejected_and_naturally_rebuilt')
   acknowledge('Qualification owner reviewed expected relocation rebuild and verified no orphan');wait_interval()
@@ -117,6 +117,9 @@ def main():
    if label:subprocess.run(['launchctl','bootout','gui/'+str(os.getuid())+'/'+label],capture_output=True,text=True)
    require_free()
   except Exception as e:report.update(status='FAIL_OR_BLOCKED',cleanup_error=str(e))
+  try:
+   report['launch_reservations']=sql('SELECT * FROM launches ORDER BY id');report['fault_records']=sql('SELECT * FROM faults ORDER BY id');report['events']=sql('SELECT wall,kind,payload FROM events ORDER BY id')
+  except Exception as e:report['journal_evidence_error']=str(e)
   report['ended']=time.time();save()
  print(report['status'],flush=True)
 if __name__=='__main__':main()
