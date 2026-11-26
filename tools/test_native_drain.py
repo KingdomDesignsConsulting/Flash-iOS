@@ -81,6 +81,18 @@ class DrainTests(unittest.TestCase):
         except (BrokenPipeError,ConnectionResetError):pass
         self.ack(c,port)
 
+    def test_simultaneous_control_and_listener_readiness(self):
+        import signal
+        p,c,port=self.spawn()
+        os.kill(p.pid,signal.SIGSTOP)
+        try:
+            queued=self.connect(port);queued.sendall(b'P');c.request()
+        finally:os.kill(p.pid,signal.SIGCONT)
+        self.ack(c,port)
+        try:data=queued.recv(1)
+        except ConnectionResetError:data=b''
+        self.assertNotEqual(data,b'B')
+
     def test_invalid_command_no_ack(self):
         p,c,port=self.spawn();c._parent.sendall(b'Z')
         self.assertEqual(p.wait(3),7)
