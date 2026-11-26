@@ -99,6 +99,22 @@ class DrainTests(unittest.TestCase):
                 if value is not None:env['FLASH_SERVE_DRAIN_FD']=value
                 self.assertEqual(subprocess.run([str(self.exe)],env=env,timeout=3).returncode,2)
 
+    def test_child_exits_before_ack(self):
+        p,c,port=self.spawn();c.request();p.terminate();p.wait(3)
+        with self.assertRaises(DrainError):c.idle()
+
+    def test_child_exits_after_ack(self):
+        p,c,port=self.spawn();c.request();self.ack(c,port);p.terminate();p.wait(3)
+        with self.assertRaises(DrainError):c.idle()
+
+    def test_unexpected_child_control_byte(self):
+        c=DrainChannel();self.addCleanup(c.close)
+        class Owned:
+            def poll(self):return None
+        # A connected unrelated endpoint cannot manufacture valid readiness.
+        c._child.sendall(b'X');c.attach(Owned())
+        with self.assertRaises(DrainError):c.ready(1)
+
     def test_no_drain_without_ready(self):
         c=DrainChannel();self.addCleanup(c.close)
         with self.assertRaises(DrainError):c.request()

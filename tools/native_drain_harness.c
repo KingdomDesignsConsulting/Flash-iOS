@@ -4,6 +4,7 @@
  */
 #include "flash_serve_drain.h"
 #include <netinet/in.h>
+#include <arpa/inet.h>
 #include <stdio.h>
 #include <signal.h>
 static int byte(int fd,char *c) {
@@ -16,7 +17,8 @@ int main(void) {
     int fd=socket(AF_INET,SOCK_STREAM,0);
     if(fd<0)return 3;
     struct sockaddr_in addr={0};socklen_t len=sizeof(addr);
-    addr.sin_family=AF_INET;addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
+    addr.sin_family=AF_INET;
+    if(inet_pton(AF_INET,"127.0.0.1",&addr.sin_addr)!=1)return 3;
     if(bind(fd,(struct sockaddr *)&addr,sizeof(addr))<0||listen(fd,8)<0||
        getsockname(fd,(struct sockaddr *)&addr,&len)<0)return 4;
     int flags=fcntl(fd,F_GETFL);
