@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed renewal preflight and deterministic coordinator prototype.
-Frozen native runtime has no admission-close barrier: --run cannot launch it.
+Frozen production runtime has no barrier; new native adapter is isolated and unqualified.
+--run cannot launch either runtime.
 No one-time cutover authorization is read, copied or refreshed.
 """
 import argparse,contextlib,fcntl,hashlib,json,math,os,pathlib,stat,time,uuid
@@ -72,7 +73,7 @@ def coordinator_lock(path):
   fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB);yield
  finally:os.close(fd) # Never unlink; no PID-file signaling.
 class Cycle:
- """Testable transition kernel. No native process adapter is enabled.
+ """Testable transition kernel. No production native adapter is enabled.
  backend.close_admission initiates a one-shot barrier; backend.idle must prove
  closed admission and completion of previously admitted work.
  Monotonic cycle timing never extends a process deadline. Faults are latched.
@@ -84,9 +85,11 @@ class Cycle:
   if self.state not in ('PREPARED','STOPPED'):self.block('not launchable')
   if self.count>=self.limit:self.block('launch budget exhausted')
   try:
-   self.verify(self.wall());self.identity=self.b.start(max_seconds=21600);self.count+=1;self.b.ready(self.identity)
+   self.verify(self.wall());self.started=self.clock() # conservative: includes startup
+   self.identity=self.b.start(max_seconds=21600);self.count+=1;self.b.ready(self.identity)
+   need(self.clock()-self.started<21600,'hard deadline during readiness')
   except Exception as e:self.block(str(e))
-  self.started=self.clock();self.state='RUNNING'
+  self.state='RUNNING'
  def tick(self):
   if self.state=='BLOCKED':raise Blocked('fault latched; operator required')
   try:
@@ -98,6 +101,7 @@ class Cycle:
    if self.state!='DRAINING':
     self.state='DRAINING';need(self.b.close_admission(self.identity),'no admission-close barrier')
    if not self.b.idle(self.identity):return # No signal/restart across active request.
+   need(self.clock()-self.started<21600,'hard deadline after drain ACK')
    self.b.stop_owned(self.identity);need(self.b.exited(self.identity),'child not reaped')
    need(self.b.port_free() and self.b.lock_released(),'port/lock still owned')
    self.state='STOPPED';self.launch()
@@ -121,7 +125,7 @@ def main():
    need(a.policy is not None,'policy required');d,h=owned_json(a.policy);validate(d);result['policy_sha256']=h
    with coordinator_lock(a.out.parent/'renewal-coordinator.lock'):
     artifacts(d);need(owned_json(a.policy)[1]==h,'concurrent policy edit')
-    if a.run or a.stop_owned:raise Blocked('NO RELIABLE NATIVE DRAIN/IDLE BARRIER; no model start/stop permitted')
+    if a.run or a.stop_owned:raise Blocked('FROZEN PRODUCTION HAS NO QUALIFIED DRAIN ADAPTER; no model start/stop permitted')
     result['status']='IDENTITIES_PASS_NATIVE_RENEWAL_BLOCKED'
  except Exception as e:result['reason']=str(e)
  finally:(a.out/'result.json').write_text(json.dumps(result,indent=2)+'\n')
