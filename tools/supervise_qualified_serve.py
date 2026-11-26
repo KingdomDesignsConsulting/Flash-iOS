@@ -13,7 +13,7 @@ def telemetry(probe,pid):
     if pid and not data['start_abstime']:raise ValueError('missing process birth identity')
     return data
 
-def supervise(command,env,out,sample,*,interval=0.5,max_seconds=21600,lock_path=LOCK,stop=None,cwd=None,drain_channel=None):
+def supervise(command,env,out,sample,*,interval=0.5,max_seconds=21600,lock_path=LOCK,stop=None,cwd=None,drain_channel=None,pre_spawn=None):
     """sample(pid) injection exists for no-model tests, never a CLI bypass."""
     if not math.isfinite(interval) or not 0.05<=interval<=1:raise ValueError('interval must be0.05..1s')
     if not math.isfinite(max_seconds) or not 0<max_seconds<=21600:raise ValueError('invalid lifetime')
@@ -40,6 +40,11 @@ def supervise(command,env,out,sample,*,interval=0.5,max_seconds=21600,lock_path=
                 fd=drain_channel.child_fd()
                 child_env["FLASH_SERVE_DRAIN_FD"]=str(fd)
                 child_fds+=(fd,)
+            if pre_spawn is not None:
+                pre_spawn()
+                current=sample(0)
+                if current['host_available_bytes']<HOST_MIN:raise ValueError('prelaunch host reserve after authorization')
+                report['prelaunch']=current
             child=subprocess.Popen(command,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,
                                    env=child_env,start_new_session=True,pass_fds=child_fds,cwd=cwd)
             if drain_channel is not None:drain_channel.attach(child)

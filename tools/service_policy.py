@@ -35,6 +35,8 @@ def validate(p,installation,now=None):
  require(60<=p['minimum_interval']<=p['renew_seconds']<=19800 and 60<=p['rolling_seconds']<=31*86400,'renewal rate invalid')
  for k in ['max_launches','rolling_launches']:require(type(p.get(k)) is int and 1<=p[k]<=1000,'invalid '+k)
  require(p.get('restart_reasons')==['scheduled','operator'],'unexpected restart authorization')
+ require(isinstance(p.get('qualification_faults'),list) and set(p['qualification_faults'])<=set(['telemetry','child-exit']),'invalid qualification faults')
+ require(not p['qualification_faults'] or (p['port']==11251 and p['valid_until']-p['valid_from']<=7200),'test fault control forbidden in production/long-lived policy')
  require(p.get('profile')=='main-agent','unapproved profile')
  require(isinstance(p.get('assets'),dict) and all(k in p['assets'] for k in ['candidate','model','profile','recovery_archive','recovery_selection','coordinator','supervisor','probe','ready_request','interpreter']),'missing bindings')
  return p
@@ -74,4 +76,12 @@ def load(path,installation,now=None):
  require(P(path).lstat().st_size<=1024*1024,'policy too large');p,h=owned_json(path);validate(p,installation,now=now);return p,h
 
 def template(installation='UNPROVISIONED'):
- return dict(kind='flash-persistent-service-v1',approved=False,revoked=False,installation=installation,uid=os.getuid(),coordinator_source='REVIEW_REQUIRED',valid_from=0,valid_until=0,native_source=SOURCE,binary_sha256=BINARY,probe_sha256=PROBE,port=11251,host_min=6*1024**3,rss_max=16*1024**3,max_process_seconds=21600,minimum_interval=18000,renew_seconds=19800,rolling_seconds=86400,rolling_launches=5,max_launches=150,restart_reasons=['scheduled','operator'],profile='main-agent',runtime_root='/REVIEW/stable/runtime',model_root='/REVIEW/model',assets={k:{'path':'/REVIEW/'+k,'sha256':'REQUIRED'} for k in ['candidate','model','profile','recovery_archive','recovery_selection','coordinator','supervisor','probe','ready_request','interpreter']})
+ return dict(kind='flash-persistent-service-v1',approved=False,revoked=False,installation=installation,uid=os.getuid(),coordinator_source='REVIEW_REQUIRED',valid_from=0,valid_until=0,native_source=SOURCE,binary_sha256=BINARY,probe_sha256=PROBE,port=11251,host_min=6*1024**3,rss_max=16*1024**3,max_process_seconds=21600,minimum_interval=18000,renew_seconds=19800,rolling_seconds=86400,rolling_launches=5,max_launches=150,restart_reasons=['scheduled','operator'],qualification_faults=[],profile='main-agent',runtime_root='/REVIEW/stable/runtime',model_root='/REVIEW/model',assets={k:{'path':'/REVIEW/'+k,'sha256':'REQUIRED'} for k in ['candidate','model','profile','recovery_archive','recovery_selection','coordinator','supervisor','probe','ready_request','interpreter']})
+
+def installation_gate(root,policy):
+ """RN-12 capability; never generated/approved automatically by this module."""
+ if policy['port']==11251:return None
+ require(policy['port']==11241,'unsupported installation port');root=P(root).resolve();record,h=owned_json(root/'production-installation.json')
+ require(record.get('kind')=='flash-production-installation-v1' and record.get('approved') is True and record.get('complete') is True,'production installation not authorized/complete')
+ expected={'uid':os.getuid(),'installation':policy['installation'],'state_root':str(root),'runtime_root':str(P(policy['runtime_root']).resolve()),'native_source':SOURCE,'native_binary_sha256':BINARY,'coordinator_source':policy['coordinator_source'],'label':'net.kingdomdesigns.flash-ios.service','port':11241}
+ require(all(record.get(k)==v for k,v in expected.items()),'production installation identity mismatch');return h

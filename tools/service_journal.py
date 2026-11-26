@@ -1,20 +1,29 @@
 """Private SQLite/FULL operational authority. Never signal from saved PIDs."""
-import contextlib,json,os,pathlib,sqlite3,stat,time,uuid
+import contextlib,json,os,pathlib,sqlite3,stat,subprocess,sys,time,uuid
 P=pathlib.Path
+_acl_cache={}
 class ServiceFault(RuntimeError):pass
 def require(v,why):
  if not v:raise ServiceFault(why)
 def private_dir(root):
  root=P(root).absolute();require(not root.is_symlink(),'symlink service root');s=root.stat();require(stat.S_ISDIR(s.st_mode) and s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o700,'service directory must be owner0700')
  for parent in root.parents:require(not parent.is_symlink(),'symlink ancestor')
+ identity=(s.st_ino,s.st_ctime_ns,s.st_mode,s.st_uid)
+ if sys.platform=='darwin' and _acl_cache.get(str(root))!=identity:
+  acl=subprocess.run(['/bin/ls','-lde',str(root)],capture_output=True,text=True,check=True).stdout.splitlines()[1:]
+  require(not any(' allow ' in line for line in acl),'unexpected allow ACL on private service directory');_acl_cache[str(root)]=identity
  return root
 
 def atomic_json(path,data):
  path=P(path);root=private_dir(path.parent);tmp=root/('.status-'+uuid.uuid4().hex)
+ def destination():
+  if path.exists() or path.is_symlink():
+   s=path.lstat();require(stat.S_ISREG(s.st_mode) and s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o600,'unsafe atomic state target')
+ destination()
  fd=os.open(tmp,os.O_CREAT|os.O_EXCL|os.O_WRONLY|os.O_NOFOLLOW,0o600)
  try:
   with os.fdopen(fd,'w') as f:json.dump(data,f);f.write('\n');f.flush();os.fsync(f.fileno())
-  os.replace(tmp,path);d=os.open(root,os.O_RDONLY)
+  destination();os.replace(tmp,path);d=os.open(root,os.O_RDONLY)
   try:os.fsync(d)
   finally:os.close(d)
  finally:
@@ -25,7 +34,7 @@ class Journal:
   if create:
    fd=os.open(self.path,os.O_CREAT|os.O_EXCL|os.O_RDWR|os.O_NOFOLLOW,0o600);os.close(fd)
   require(self.path.exists() and not self.path.is_symlink(),'missing/unsafe journal; explicit provisioning required')
-  s=self.path.stat();require(s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o600,'unsafe journal ownership/mode');self.inode=s.st_ino
+  s=self.path.stat();require(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o600,'unsafe journal ownership/mode/type');self.inode=s.st_ino;self.companions()
   self.db=sqlite3.connect(str(self.path),timeout=0,isolation_level=None);self.db.row_factory=sqlite3.Row
   try:
    require(self.db.execute('PRAGMA quick_check').fetchone()[0]=='ok','journal corruption')
@@ -42,8 +51,13 @@ COMMIT;''')
   except Exception:
    self.db.close();raise
  def close(self):self.db.close()
+ def companions(self):
+  for suffix in ['-wal','-shm']:
+   p=P(str(self.path)+suffix)
+   if p.exists() or p.is_symlink():
+    s=p.lstat();require(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o600,'unsafe SQLite companion')
  def guard(self):
-  private_dir(self.root);require(not self.path.is_symlink() and self.path.stat().st_ino==self.inode,'journal replaced');require(self.path.stat().st_uid==os.getuid() and stat.S_IMODE(self.path.stat().st_mode)==0o600,'journal ownership changed')
+  private_dir(self.root);self.companions();require(not self.path.is_symlink() and self.path.stat().st_ino==self.inode,'journal replaced');require(self.path.stat().st_uid==os.getuid() and stat.S_IMODE(self.path.stat().st_mode)==0o600,'journal ownership changed')
  @contextlib.contextmanager
  def tx(self):
   self.guard();self.db.execute('BEGIN IMMEDIATE')
@@ -83,13 +97,17 @@ COMMIT;''')
    n,last=self.db.execute('SELECT count(*),max(wall) FROM launches').fetchone();require(n<policy['max_launches'],'persistent launch budget exhausted')
    if last is not None:require(now-last>=policy['minimum_interval'],'launch frequency exceeded')
    rolling=self.db.execute('SELECT count(*) FROM launches WHERE wall>?',(now-policy['rolling_seconds'],)).fetchone()[0];require(rolling<policy['rolling_launches'],'rolling launch budget exhausted')
-   gen=str(uuid.uuid4());self.db.execute('INSERT INTO launches(generation,wall,policy) VALUES(?,?,?)',(gen,now,policy_hash));self.db.execute("UPDATE meta SET state='STARTING',policy=?,highwall=? WHERE id=1",(policy_hash,now));self.event('launch_reserved',{'generation':gen,'policy':policy_hash});return gen
+   gen=str(uuid.uuid4());self.db.execute('INSERT INTO launches(generation,wall,policy) VALUES(?,?,?)',(gen,now,policy_hash));self.db.execute("UPDATE meta SET state='STARTING',policy=?,highwall=? WHERE id=1",(policy_hash,now));self.event('launch_reserved',{'generation':gen,'policy_sha256':policy_hash,'authorization':policy});return gen
  def child(self,gen,identity):
-  with self.tx():self.db.execute('UPDATE launches SET identity=? WHERE generation=?',(json.dumps(identity),gen));self.event('child_identified',{'generation':gen,'identity':identity})
+  with self.tx():
+   row=self.db.execute('SELECT ready,reaped FROM launches WHERE generation=?',(gen,)).fetchone();require(row is not None and not row['ready'] and not row['reaped'] and self.meta()['state']=='STARTING','invalid child transition');require(isinstance(identity,(tuple,list)) and len(identity)==3 and all(type(x) is int and x>0 for x in identity),'invalid child identity')
+   self.db.execute('UPDATE launches SET identity=? WHERE generation=?',(json.dumps(identity),gen));self.event('child_identified',{'generation':gen,'identity':identity})
  def ready(self,gen,details):
   with self.tx():
-   m=self.meta();require(m['state']=='STARTING','invalid readiness transition');self.db.execute('UPDATE launches SET ready=1 WHERE generation=?',(gen,));self.db.execute("UPDATE meta SET state='RUNNING',prior=current,current=? WHERE id=1",(gen,));self.event('generation_ready',dict(generation=gen,**details))
+   m=self.meta();row=self.db.execute('SELECT identity,ready,reaped FROM launches WHERE generation=?',(gen,)).fetchone();require(m['state']=='STARTING' and row is not None and row['identity'] is not None and not row['ready'] and not row['reaped'],'invalid readiness transition');self.db.execute('UPDATE launches SET ready=1 WHERE generation=?',(gen,));self.db.execute("UPDATE meta SET state='RUNNING',prior=current,current=? WHERE id=1",(gen,));self.event('generation_ready',dict(generation=gen,**details))
  def reaped(self,gen,details):
   with self.tx():self.db.execute('UPDATE launches SET reaped=1 WHERE generation=?',(gen,));self.db.execute("UPDATE meta SET state='VERIFYING' WHERE id=1");self.event('child_reaped',dict(generation=gen,**details))
+ def cleanup_record(self,gen,evidence):
+  with self.tx():self.db.execute('UPDATE launches SET reaped=1 WHERE generation=?',(gen,));self.event('fault_cleanup_reaped',dict(generation=gen,evidence=evidence))
  def status(self):
   self.guard();m=self.meta();m['launches']=self.db.execute('SELECT count(*) FROM launches').fetchone()[0];m['faults']=[dict(x) for x in self.db.execute('SELECT * FROM faults ORDER BY id')];m['fault_marker']=self.marker.exists();return m

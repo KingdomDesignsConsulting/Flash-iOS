@@ -112,6 +112,10 @@ class PolicyTests(unittest.TestCase):
    with self.subTest(k=k):
     p=dict(self.p);p[k]=v
     with self.assertRaises(ServiceFault):validate(p,'test-install',now=200)
+ def test_qualification_fault_cannot_authorize_production(self):
+  p=dict(self.p);p.update(valid_until=100+3600,qualification_faults=['telemetry']);validate(p,'test-install',now=200)
+  p['port']=11241
+  with self.assertRaises(ServiceFault):validate(p,'test-install',now=200)
  def test_unapproved_template(self):
   with self.assertRaises(ServiceFault):validate(template('test-install'),'test-install',now=200)
 
@@ -173,6 +177,9 @@ class CoordinatorTests(unittest.TestCase):
   with patch.object(svc,'verify',return_value=True),patch.object(svc.time,'sleep',return_value=None):
    with self.assertRaises(ServiceFault):self.co.run(max_generations=4)
   self.assertEqual(self.j.status()['launches'],1);self.assertTrue(self.b.cleaned);self.assertTrue(self.j.marker.exists())
+ def test_status_during_owned_shutdown_does_not_false_fault(self):
+  self.fixture();self.co.snapshot={'state':'DRAINING','shutdown_in_progress':True,'ownership_verified':False};self.co.b=self.b
+  self.assertEqual(self.co.current_status()['state'],'DRAINING');self.assertTrue(self.co.commands.empty())
  def test_status_is_not_pidfile_proof(self):
   svc=self.fixture();self.co.snapshot={'state':'RUNNING'};self.co.identity=(9,9,9);self.co.b=self.b
   self.assertFalse(self.co.current_status()['ownership_verified'])
@@ -186,7 +193,7 @@ class ControlTests(unittest.TestCase):
    root=P(t).resolve();root.chmod(0o700);q=queue.Queue();server=Control(root,lambda:{'state':'RUNNING','generation':'fixture','ownership_verified':True},q);server.start()
    try:
     self.assertEqual(control(root,'status')['generation'],'fixture');self.assertEqual(control(root,'stop')['accepted'],'stop');self.assertEqual(q.get(timeout=1),'stop')
-    self.assertIn('error',control(root,'arbitrary-signal',pid=1))
+    self.assertIn('error',control(root,'arbitrary-signal',pid=1));self.assertIn('error',control(root,'qualification-fault',kind='child-exit'));self.assertTrue(q.empty())
    finally:server.close()
  def test_stale_socket_never_silently_replaced(self):
   import queue,socket
@@ -216,5 +223,83 @@ class WorkerTransportTests(unittest.TestCase):
     self.assertTrue(b.process.is_alive());self.assertFalse(b.call('alive'));self.assertEqual(b.worker_identity['birth'],1)
    finally:b.cleanup()
    self.assertFalse(b.process.is_alive());self.assertEqual(b.process.exitcode,0)
+
+
+class InstallationTests(unittest.TestCase):
+ def test_partial_receipt_and_wrong_configuration_refused(self):
+  import plistlib,hashlib
+  from persistent_service import plist,validate_receipt
+  with tempfile.TemporaryDirectory() as t:
+   root=P(t).resolve();root.chmod(0o700);j=Journal(root,create=True);installation=j.meta()['installation'];j.close();policy=root/'policy';policy.write_text('{}');expected=plist(root,policy);staged=root/'LaunchAgent.staged.plist';staged.write_bytes(plistlib.dumps(expected));record={'phase':'PREPARED','uid':os.getuid(),'installation':installation,'label':expected['Label'],'plist_sha256':hashlib.sha256(staged.read_bytes()).hexdigest()};atomic_json(root/'qualification-launchagent.json',record)
+   with self.assertRaises(ServiceFault):validate_receipt(root,policy)
+   record['phase']='COMMITTED';atomic_json(root/'qualification-launchagent.json',record);validate_receipt(root,policy)
+   expected['KeepAlive']=True;staged.write_bytes(plistlib.dumps(expected));record['plist_sha256']=hashlib.sha256(staged.read_bytes()).hexdigest();atomic_json(root/'qualification-launchagent.json',record)
+   with self.assertRaises(ServiceFault):validate_receipt(root,policy)
+
+
+class ManagerIdentityTests(unittest.TestCase):
+ def test_registered_arguments_and_no_keepalive(self):
+  from persistent_service import verify_registered_job
+  expected={'ProgramArguments':['/usr/bin/env','-i','/usr/bin/python3','/PRIVATE/known.py']};text='\tprogram = /usr/bin/env\n\targuments = {\n\t\t/usr/bin/env\n\t\t-i\n\t\t/usr/bin/python3\n\t\t/PRIVATE/known.py\n\t}\n'
+  self.assertTrue(verify_registered_job(text,expected))
+  with self.assertRaises(ServiceFault):verify_registered_job(text.replace('known.py','foreign.py'),expected)
+  with self.assertRaises(ServiceFault):verify_registered_job(text+'\tkeepalive = true\n',expected)
+
+
+class AdditionalBoundaryTests(unittest.TestCase):
+ def test_sqlite_companion_symlink_rejected(self):
+  with tempfile.TemporaryDirectory() as t:
+   root=P(t).resolve();root.chmod(0o700);j=Journal(root,create=True);j.close();wal=root/'journal.sqlite3-wal'
+   if wal.exists():wal.unlink()
+   wal.symlink_to(root/'elsewhere')
+   with self.assertRaises(ServiceFault):Journal(root)
+ def test_production_installation_requires_distinct_receipt(self):
+  from service_policy import installation_gate,BINARY,SOURCE
+  with tempfile.TemporaryDirectory() as t:
+   root=P(t).resolve();root.chmod(0o700);p=template('fixture');p.update(port=11241,coordinator_source='a'*40)
+   with self.assertRaises(FileNotFoundError):installation_gate(root,p)
+   record=dict(kind='flash-production-installation-v1',approved=False,complete=True,uid=os.getuid(),installation='fixture',state_root=str(root),runtime_root=str(P(p['runtime_root']).resolve()),native_source=SOURCE,native_binary_sha256=BINARY,coordinator_source=p['coordinator_source'],label='net.kingdomdesigns.flash-ios.service',port=11241);atomic_json(root/'production-installation.json',record)
+   with self.assertRaises(ServiceFault):installation_gate(root,p)
+   record['approved']=True;atomic_json(root/'production-installation.json',record);self.assertIsInstance(installation_gate(root,p),str) # synthetic receipt only; no port/process/launchd operation
+
+
+class SpawnBoundaryTests(unittest.TestCase):
+ def test_authorization_expires_before_spawn_no_child(self):
+  from supervise_qualified_serve import supervise,HOST_MIN
+  with tempfile.TemporaryDirectory() as t:
+   root=P(t).resolve()
+   def expired():raise ServiceFault('policy expired at spawn boundary')
+   r=supervise([sys.executable,'-c','raise RuntimeError("must not run")'],os.environ.copy(),root/'run',lambda pid:{'host_available_bytes':HOST_MIN,'rss_bytes':0,'start_abstime':1},lock_path=root/'lock',pre_spawn=expired)
+   self.assertFalse(r['model_started']);self.assertIn('policy expired',r['detail'])
+ def test_fresh_memory_after_authorization(self):
+  from supervise_qualified_serve import supervise,HOST_MIN
+  with tempfile.TemporaryDirectory() as t:
+   root=P(t).resolve();calls=[]
+   def sample(pid):calls.append(pid);return {'host_available_bytes':HOST_MIN if len(calls)==1 else HOST_MIN-1,'rss_bytes':0,'start_abstime':1}
+   r=supervise([sys.executable,'-c','pass'],os.environ.copy(),root/'run',sample,lock_path=root/'lock',pre_spawn=lambda:None)
+   self.assertFalse(r['model_started']);self.assertEqual(calls,[0,0])
+
+
+class ReconciliationTests(unittest.TestCase):
+ def test_unidentified_reservation_cannot_be_acknowledged_automatically(self):
+  from persistent_service import prove_unreaped_models_gone
+  with self.assertRaises(ServiceFault):prove_unreaped_models_gone({},[{'identity':None}])
+ def test_saved_pid_birth_is_only_a_refusal_not_adoption(self):
+  from persistent_service import prove_unreaped_models_gone
+  import subprocess
+  policy={'assets':{'probe':{'path':'/SYNTHETIC_PROBE'}}};row={'identity':json.dumps([os.getpid(),123,1])}
+  with patch('subprocess.run',return_value=subprocess.CompletedProcess([],0,stdout=json.dumps({'start_abstime':123}))),patch('os.kill') as exists:
+   with self.assertRaises(ServiceFault):prove_unreaped_models_gone(policy,[row])
+   exists.assert_called_once_with(os.getpid(),0)
+
+
+class CorruptionLatchTests(unittest.TestCase):
+ def test_corrupt_start_creates_marker_without_model(self):
+  import persistent_service as service
+  with tempfile.TemporaryDirectory() as t:
+   root=P(t).resolve();root.chmod(0o700);(root/'journal.sqlite3').write_bytes(b'CORRUPT');(root/'journal.sqlite3').chmod(0o600)
+   with patch('sys.argv',['flash-service','--root',str(root),'--policy',str(root/'NO_APPROVAL'),'start','--foreground']),patch.object(service,'local_root',return_value=root),contextlib.redirect_stdout(__import__('io').StringIO()):
+    self.assertEqual(service.main(),3)
+   self.assertTrue((root/'fault.blocked').exists())
 
 if __name__=='__main__':unittest.main()

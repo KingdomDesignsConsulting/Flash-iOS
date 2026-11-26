@@ -12,12 +12,12 @@ P=pathlib.Path
 PORT=11251
 
 class NativeDrainBackend:
-    def __init__(self,root,model,out,binary_sha,probe_sha,ready_request,verify_launch):
+    def __init__(self,root,model,out,binary_sha,probe_sha,ready_request,verify_launch,admission_check=None):
         self.root=P(root).resolve();self.model=P(model).resolve();self.out=P(out).resolve()
         self.binary=self.root/'metal_infer/infer-mask63-drain-20261126'
         self.probe=self.root/'metal_infer/flash-serve-resource-probe'
         self.binary_sha=binary_sha;self.probe_sha=probe_sha
-        self.ready_request=dict(ready_request);self.verify_launch=verify_launch
+        self.ready_request=dict(ready_request);self.verify_launch=verify_launch;self.admission_check=admission_check
         self.generation=0;self.channel=None;self.thread=None;self.stop=None
         self.result=None;self.error=None;self.ident=None;self.run_dir=None
         need(self.root==P(__file__).resolve().parents[1],'run adapter from isolated source checkout')
@@ -87,7 +87,7 @@ class NativeDrainBackend:
         def run():
             try:
                 self.result=supervise(command,self.env,run_dir,lambda pid:telemetry(self.probe,pid),
-                    max_seconds=max_seconds,stop=stop,cwd=self.root/'metal_infer',drain_channel=channel)
+                    max_seconds=max_seconds,stop=stop,cwd=self.root/'metal_infer',drain_channel=channel,pre_spawn=self.admission_check)
             except Exception as e:self.error=str(e)
         self.thread=threading.Thread(target=run,name='owned-native-supervisor')
         self.thread.start()
