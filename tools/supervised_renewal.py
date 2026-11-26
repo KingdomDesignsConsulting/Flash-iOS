@@ -73,7 +73,8 @@ def coordinator_lock(path):
  finally:os.close(fd) # Never unlink; no PID-file signaling.
 class Cycle:
  """Testable transition kernel. No native process adapter is enabled.
- backend.close_admission must atomically prevent new work before idle is checked.
+ backend.close_admission initiates a one-shot barrier; backend.idle must prove
+ closed admission and completion of previously admitted work.
  Monotonic cycle timing never extends a process deadline. Faults are latched.
  """
  def __init__(self,backend,verify,clock,wall,launches=3,renew=19800,minimum=60):
@@ -94,7 +95,8 @@ class Cycle:
    if elapsed<self.renew:return
    need(elapsed<21600,'hard deadline; no renewal')
    need(elapsed>=self.minimum,'restart frequency exceeded')
-   self.state='DRAINING';need(self.b.close_admission(self.identity),'no admission-close barrier')
+   if self.state!='DRAINING':
+    self.state='DRAINING';need(self.b.close_admission(self.identity),'no admission-close barrier')
    if not self.b.idle(self.identity):return # No signal/restart across active request.
    self.b.stop_owned(self.identity);need(self.b.exited(self.identity),'child not reaped')
    need(self.b.port_free() and self.b.lock_released(),'port/lock still owned')
