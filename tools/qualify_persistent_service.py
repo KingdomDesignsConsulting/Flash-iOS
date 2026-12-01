@@ -4,6 +4,7 @@ Never installs production. Run only against a fresh private staged installation.
 """
 import argparse,fcntl,hashlib,json,os,shutil,pathlib,signal,socket,sqlite3,subprocess,sys,threading,time,urllib.request,urllib.error,uuid
 from service_journal import require,atomic_json
+from persistent_service import require_port_free
 from supervise_qualified_serve import LOCK
 P=pathlib.Path
 
@@ -14,10 +15,10 @@ def validate_resource_resume(previous,policy,current_state,current_count,memory_
  require(not previous.get('cleanup_error') and current_state=='FAULTED' and current_count==len(previous.get('launch_reservations',[])),'resume state/count/cleanup mismatch')
 
 def main():
- ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--runtime',type=P,required=True);ap.add_argument('--root',type=P,required=True);ap.add_argument('--out',type=P,required=True);ap.add_argument('--operator-exclusive-model',action='store_true',required=True);ap.add_argument('--approve-isolated-fixture',action='store_true',required=True);ap.add_argument('--resume-resource-report',type=P);ap.add_argument('--operator-memory-ready',action='store_true');a=ap.parse_args();os.umask(0o077);a.out.mkdir(parents=True,mode=0o700,exist_ok=False)
+ ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--runtime',type=P,required=True);ap.add_argument('--root',type=P,required=True);ap.add_argument('--out',type=P,required=True);ap.add_argument('--operator-exclusive-model',action='store_true',required=True);ap.add_argument('--approve-isolated-fixture',action='store_true',required=True);ap.add_argument('--resume-resource-report',type=P);ap.add_argument('--resume-after-checkpoint-report',type=P);ap.add_argument('--operator-memory-ready',action='store_true');a=ap.parse_args();os.umask(0o077);a.out.mkdir(parents=True,mode=0o700,exist_ok=False)
  require(a.operator_exclusive_model and a.approve_isolated_fixture,'explicit isolated qualification authorization required')
  policy_path=a.root/'qualification-policy.approved.json';policy=json.loads((a.root/'qualification-policy.unapproved.json').read_text());require(policy['port']==11251,'isolated port only')
- cli_path=a.runtime/'tools/persistent_service.py';env=dict(PATH='/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin',HOME=str(P.home()),LANG='en_US.UTF-8',PYTHONPYCACHEPREFIX=str(a.root/'pycache'));report={'status':'INCOMPLETE','production_access':False,'cases':[],'started':time.time(),'native_source':policy['native_source'],'native_binary_sha256':policy['binary_sha256'],'probe_sha256':policy['probe_sha256'],'coordinator_source':policy['coordinator_source'],'installation':policy['installation'],'driver_sha256':hashlib.sha256(P(__file__).read_bytes()).hexdigest()};owned=[];label=None;prior_results={str(f.resolve()) for f in (a.root/'runs').glob('*/generation-*/result.json')} if a.resume_resource_report else set()
+ cli_path=a.runtime/'tools/persistent_service.py';env=dict(PATH='/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin',HOME=str(P.home()),LANG='en_US.UTF-8',PYTHONPYCACHEPREFIX=str(a.root/'pycache'));report={'status':'INCOMPLETE','production_access':False,'cases':[],'started':time.time(),'native_source':policy['native_source'],'native_binary_sha256':policy['binary_sha256'],'probe_sha256':policy['probe_sha256'],'coordinator_source':policy['coordinator_source'],'installation':policy['installation'],'driver_sha256':hashlib.sha256(P(__file__).read_bytes()).hexdigest()};owned=[];label=None;prior_results={str(f.resolve()) for f in (a.root/'runs').glob('*/generation-*/result.json')} if (a.resume_resource_report or a.resume_after_checkpoint_report) else set()
  def save():atomic_json(a.out/'result.json',report)
  def record(name,**v):report['cases'].append(dict(case=name,status='PASS',at=time.time(),**v));save();print('PASS',name,flush=True)
  def sql(query,args=()):
@@ -48,7 +49,7 @@ def main():
   rows=sql('SELECT max(wall) AS last FROM launches');last=rows[0]['last']
   if last:wait(lambda:time.time()>=last+policy['minimum_interval']+.1,120)
  def require_free():
-  with socket.socket() as s:s.bind(('127.0.0.1',11251))
+  require_port_free(11251)
   fd=os.open(LOCK,os.O_RDWR|os.O_NOFOLLOW)
   try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
   finally:os.close(fd)
@@ -78,7 +79,14 @@ def main():
    if str(f.resolve()) in prior_results:continue
    r=json.loads(f.read_text());require(r.get('stop_reason') not in ('host_reserve','process_rss'),'REAL_RESOURCE_FAILURE; operator memory-ready confirmation required')
  try:
-  if a.resume_resource_report:
+  require(not (a.resume_resource_report and a.resume_after_checkpoint_report),'select one resume phase')
+  if a.resume_after_checkpoint_report:
+   previous=json.loads(a.resume_after_checkpoint_report.read_text());require(previous['installation']==policy['installation'] and previous['native_binary_sha256']==policy['binary_sha256'],'checkpoint resume identity')
+   require(previous['status']=='FAIL_OR_BLOCKED' and not previous.get('cleanup_error') and state()=='FAULTED' and count()==len(previous['launch_reservations']),'checkpoint resume accounting/cleanup')
+   require([c['case'] for c in previous['cases']]==['resource_fault_survives_coordinator_restart','ack_without_launch','relocated_checkpoint_rejected_and_naturally_rebuilt'] and 'Address already in use' in previous['error'],'checkpoint resume phase mismatch')
+   require(sql('SELECT reason FROM faults ORDER BY id DESC LIMIT 1')[0]['reason']=='checkpoint restore/reuse failed','unexpected pending fault')
+   report['resume']={'prior_report_sha256':hashlib.sha256(a.resume_after_checkpoint_report.read_bytes()).hexdigest(),'charged_reservations_retained':count(),'completed_checkpoint_stage_not_repeated':True};require_free()
+  elif a.resume_resource_report:
    previous=json.loads(a.resume_resource_report.read_text());validate_resource_resume(previous,policy,state(),count(),a.operator_memory_ready)
    report['resume']={'prior_report_sha256':hashlib.sha256(a.resume_resource_report.read_bytes()).hexdigest(),'charged_reservations_retained':count(),'historical_run_evidence':{f:hashlib.sha256(P(f).read_bytes()).hexdigest() for f in prior_results}}
    require_free()
@@ -90,8 +98,9 @@ def main():
   cli('check')
   if a.resume_resource_report:
    charged=count();blocked=spawn('resource-fault-restart-refusal');blocked.wait(timeout=30);require(blocked.returncode==3 and count()==charged,'durable resource fault cleared or count reset');record('resource_fault_survives_coordinator_restart',launches=charged);acknowledge('Qualification owner confirmed new memory-ready window and verified owned resource-stop cleanup')
-  seed=spawn('relocation-seed');seed.wait(timeout=240);forbid_resource_retry();require(seed.returncode==3 and state()=='FAULTED','relocation must refuse old checkpoint naturally')
-  faults=sql('SELECT * FROM faults');require('checkpoint restore/reuse failed' in faults[-1]['reason'],'unexpected seed failure');record('relocated_checkpoint_rejected_and_naturally_rebuilt')
+  if not a.resume_after_checkpoint_report:
+   seed=spawn('relocation-seed');seed.wait(timeout=240);forbid_resource_retry();require(seed.returncode==3 and state()=='FAULTED','relocation must refuse old checkpoint naturally')
+   faults=sql('SELECT * FROM faults');require('checkpoint restore/reuse failed' in faults[-1]['reason'],'unexpected seed failure');record('relocated_checkpoint_rejected_and_naturally_rebuilt')
   acknowledge('Qualification owner reviewed expected relocation rebuild and verified no orphan');wait_interval()
   before=count();steady=spawn('four-generations',4);first=ready(steady);target=first['expected_renewal_time'];wait(lambda:time.time()>=target-5,180)
   seen=threading.Event();stream_result={};reader=threading.Thread(target=stream,args=(seen,stream_result));reader.start();require(seen.wait(150),'no stream delta');reader.join(150);require(not reader.is_alive() and stream_result.get('done'),'scheduled renewal interrupted SSE')

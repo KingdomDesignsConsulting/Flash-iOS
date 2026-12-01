@@ -181,6 +181,18 @@ def validate_receipt(root,policy,port=11251):
  require(receipt['label']==expected['Label'] and receipt['plist_sha256']==__import__('hashlib').sha256(staged.read_bytes()).hexdigest() and plistlib.loads(staged.read_bytes())==expected,'LaunchAgent receipt/configuration mismatch')
  return receipt
 
+def require_port_free(port):
+ # macOS permits a specific-address SO_REUSEADDR bind beside a wildcard
+ # listener. Refuse any connectable listener before the TIME_WAIT-safe bind.
+ import errno
+ with socket.socket() as probe:
+  probe.settimeout(1)
+  require(probe.connect_ex(('127.0.0.1',port))==errno.ECONNREFUSED,
+          'port occupied or listener absence unverified')
+ with socket.socket() as s:
+  s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+  s.bind(('127.0.0.1',port))
+
 def prove_unreaped_models_gone(policy,rows):
  import subprocess
  for row in rows:
@@ -259,7 +271,7 @@ def main():
       require(a.policy is not None,'policy required');policy,h=load(a.policy,j.meta()['installation']);verify(policy)
       from native_drain_backend import NativeDrainBackend
       from supervise_qualified_serve import LOCK
-      with socket.socket() as s:s.bind(('127.0.0.1',policy['port']))
+      require_port_free(policy['port'])
       with coordinator_lock(LOCK):pass
       prove_unreaped_models_gone(policy,[dict(x) for x in j.db.execute('SELECT identity FROM launches WHERE reaped=0')])
       require(owned_json(a.policy)[1]==h,'policy modified')
