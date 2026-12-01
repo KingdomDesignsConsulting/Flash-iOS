@@ -1,0 +1,448 @@
+{
+  "disposition": "PERSISTENT SERVICE QUALIFIED \u2014 AWAITING PRODUCTION INSTALLATION AUTHORIZATION",
+  "completed": "2026-12-01T15:43:12.243173-08:00",
+  "branch": "work/persistent-service-coordinator-20261126",
+  "native_source": "2affa231958292feec6669c1a270eef839c165b1",
+  "native_binary_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+  "probe_sha256": "17c5b9f8fc596e95a9336c0f4f936c836d9e3a0ee927f470d8dd308b97280c1e",
+  "coordinator_source": "7377bcd149d520fd93dfaaa2a80eb43d9afd5641",
+  "earlier_A_B_C_telemetry_source": "12804131ad01c443b3ff60ec495503ccf5c7396f",
+  "driver_sha256": "b9675b9d73fb43d0f5af358ca57484f90ba803f24c68dd5f9413d68a3f07b644",
+  "model_free_tests": {
+    "normal": 127,
+    "optimized": 127
+  },
+  "groups": {
+    "A": "PASS",
+    "B": "PASS",
+    "C": "PASS",
+    "D": "PASS",
+    "E": "PASS",
+    "F": "PASS"
+  },
+  "private_evidence_base": "/Users/knagel/Flash-iOS-Release/2026-12-01",
+  "state_root": "/Users/knagel/Library/Application Support/Flash-iOS/Qualification/20261126/service-01",
+  "native_rebuilt": false,
+  "production_modified": false,
+  "production_http_access": false,
+  "production_launchagent_installed": false,
+  "reservations_retained": 12,
+  "successful_persistent_restores": [
+    {
+      "pid": 72467,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 73900,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 74226,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 74505,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 75335,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 75562,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 76716,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 77011,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 77985,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    },
+    {
+      "pid": 78088,
+      "cached_prefix_tokens": 691,
+      "logical_prompt_tokens": 713
+    }
+  ],
+  "post_memory_confirmation_min_host_bytes": 7243792384,
+  "post_memory_confirmation_peak_rss_bytes": 2387542016,
+  "stream": {
+    "first_delta": "2026-12-01T15:28:14.543014-08:00",
+    "drain_requested": "2026-12-01T15:28:15.555091-08:00",
+    "done": "2026-12-01T15:28:47.427066-08:00",
+    "drain_ack": "2026-12-01T15:28:47.432345-08:00",
+    "reaped": "2026-12-01T15:28:47.490959-08:00",
+    "finish_index": 512,
+    "usage_index": 513,
+    "done_index": 514,
+    "usage": {
+      "prompt_tokens": 44,
+      "completion_tokens": 512,
+      "total_tokens": 556
+    }
+  },
+  "incomplete_body_restart_elapsed_seconds": 62.39164090156555,
+  "model_timeline": [
+    {
+      "pid": 69801,
+      "start": "2026-12-01T15:13:50.889712-08:00",
+      "stop": "2026-12-01T15:13:53.985824-08:00",
+      "stop_reason": "host_reserve",
+      "exit": -15,
+      "samples": 7,
+      "min_host_bytes": 6393954304,
+      "peak_rss_bytes": 894124032
+    },
+    {
+      "pid": 71030,
+      "start": "2026-12-01T15:22:36.845609-08:00",
+      "stop": "2026-12-01T15:23:26.649476-08:00",
+      "stop_reason": "operator_cancel",
+      "exit": -15,
+      "samples": 98,
+      "min_host_bytes": 7757987840,
+      "peak_rss_bytes": 2002763776,
+      "gpu_before_last_three": [
+        15,
+        0,
+        19
+      ]
+    },
+    {
+      "pid": 72467,
+      "start": "2026-12-01T15:27:32.059503-08:00",
+      "stop": "2026-12-01T15:28:47.490215-08:00",
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "samples": 148,
+      "min_host_bytes": 7303528448,
+      "peak_rss_bytes": 2387542016,
+      "gpu_before_last_three": [
+        14,
+        16,
+        17
+      ]
+    },
+    {
+      "pid": 73900,
+      "start": "2026-12-01T15:29:10.576390-08:00",
+      "stop": "2026-12-01T15:29:55.243215-08:00",
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "samples": 87,
+      "min_host_bytes": 7392575488,
+      "peak_rss_bytes": 1981612032,
+      "gpu_before_last_three": [
+        16,
+        21,
+        18
+      ]
+    },
+    {
+      "pid": 74226,
+      "start": "2026-12-01T15:30:18.079075-08:00",
+      "stop": "2026-12-01T15:31:02.479865-08:00",
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "samples": 87,
+      "min_host_bytes": 7360184320,
+      "peak_rss_bytes": 1980694528,
+      "gpu_before_last_three": [
+        15,
+        21,
+        19
+      ]
+    },
+    {
+      "pid": 74505,
+      "start": "2026-12-01T15:31:25.195072-08:00",
+      "stop": "2026-12-01T15:32:09.823973-08:00",
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "samples": 87,
+      "min_host_bytes": 7420755968,
+      "peak_rss_bytes": 1980956672,
+      "gpu_before_last_three": [
+        19,
+        22,
+        23
+      ]
+    },
+    {
+      "pid": 75335,
+      "start": "2026-12-01T15:32:33.712909-08:00",
+      "stop": "2026-12-01T15:32:39.965308-08:00",
+      "stop_reason": "operator_cancel",
+      "exit": -15,
+      "samples": 13,
+      "min_host_bytes": 7355056128,
+      "peak_rss_bytes": 1949122560,
+      "gpu_before_last_three": [
+        18,
+        20,
+        19
+      ]
+    },
+    {
+      "pid": 75562,
+      "start": "2026-12-01T15:33:41.133385-08:00",
+      "stop": "2026-12-01T15:33:50.875257-08:00",
+      "stop_reason": "telemetry_unavailable",
+      "exit": -15,
+      "samples": 19,
+      "min_host_bytes": 7298973696,
+      "peak_rss_bytes": 2026258432,
+      "gpu_before_last_three": [
+        16,
+        18,
+        20
+      ]
+    },
+    {
+      "pid": 76716,
+      "start": "2026-12-01T15:38:17.811555-08:00",
+      "stop": "2026-12-01T15:38:28.025215-08:00",
+      "stop_reason": "unexpected_child_exit",
+      "exit": -15,
+      "samples": 20,
+      "min_host_bytes": 7243792384,
+      "peak_rss_bytes": 1949286400,
+      "gpu_before_last_three": [
+        16,
+        18,
+        6
+      ]
+    },
+    {
+      "pid": 77011,
+      "start": "2026-12-01T15:39:36.657790-08:00",
+      "stop": "2026-12-01T15:40:47.978586-08:00",
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "samples": 128,
+      "min_host_bytes": 7290142720,
+      "peak_rss_bytes": 1876869120,
+      "gpu_before_last_three": [
+        17,
+        19,
+        19
+      ]
+    },
+    {
+      "pid": 77985,
+      "start": "2026-12-01T15:41:13.020966-08:00",
+      "stop": "2026-12-01T15:41:20.645531-08:00",
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "samples": 13,
+      "min_host_bytes": 7365541888,
+      "peak_rss_bytes": 1949122560,
+      "gpu_before_last_three": [
+        16,
+        20,
+        21
+      ]
+    },
+    {
+      "pid": 78088,
+      "start": "2026-12-01T15:42:27.187840-08:00",
+      "stop": "2026-12-01T15:42:36.295595-08:00",
+      "stop_reason": "drained_renewal",
+      "exit": -15,
+      "samples": 15,
+      "min_host_bytes": 7274659840,
+      "peak_rss_bytes": 1949073408,
+      "gpu_before_last_three": [
+        0,
+        19,
+        26
+      ]
+    }
+  ],
+  "cases_by_attempt": {
+    "1": [],
+    "2": [
+      {
+        "case": "resource_fault_survives_coordinator_restart",
+        "status": "PASS",
+        "at": 1796167325.979855,
+        "launches": 1
+      },
+      {
+        "case": "ack_without_launch",
+        "status": "PASS",
+        "at": 1796167333.247565,
+        "launches": 1
+      },
+      {
+        "case": "relocated_checkpoint_rejected_and_naturally_rebuilt",
+        "status": "PASS",
+        "at": 1796167406.804298
+      }
+    ],
+    "3": [],
+    "4": [
+      {
+        "case": "ack_without_launch",
+        "status": "PASS",
+        "at": 1796167627.977841,
+        "launches": 2
+      },
+      {
+        "case": "four_generations_three_automatic_renewals_and_stream",
+        "status": "PASS",
+        "at": 1796167930.030874,
+        "launches": 6,
+        "first_generation": "b69cd7c7-1450-43bb-be23-de106c864dd5",
+        "stream_usage": {
+          "prompt_tokens": 44,
+          "completion_tokens": 512,
+          "total_tokens": 556
+        }
+      },
+      {
+        "case": "stale_session_and_full_history",
+        "status": "PASS",
+        "at": 1796167930.039398
+      },
+      {
+        "case": "coordinator_crash_restart_blocks",
+        "status": "PASS",
+        "at": 1796167960.3225129,
+        "launches": 7
+      },
+      {
+        "case": "ack_without_launch",
+        "status": "PASS",
+        "at": 1796167966.7807622,
+        "launches": 7
+      },
+      {
+        "case": "persistent_fault_telemetry",
+        "status": "PASS",
+        "at": 1796168031.354721,
+        "launches": 8
+      },
+      {
+        "case": "ack_without_launch",
+        "status": "PASS",
+        "at": 1796168037.783639,
+        "launches": 8
+      }
+    ],
+    "5": [
+      {
+        "case": "ack_without_launch",
+        "status": "PASS",
+        "at": 1796168273.739552,
+        "launches": 8
+      },
+      {
+        "case": "persistent_fault_child-exit",
+        "status": "PASS",
+        "at": 1796168308.593791,
+        "launches": 9
+      },
+      {
+        "case": "ack_without_launch",
+        "status": "PASS",
+        "at": 1796168315.082556,
+        "launches": 9
+      },
+      {
+        "case": "isolated_launchagent_enable_start_status_logs",
+        "status": "PASS",
+        "at": 1796168385.315189,
+        "logs": [
+          {
+            "wall": 1796168384.874165,
+            "kind": "generation_ready"
+          },
+          {
+            "wall": 1796168380.809592,
+            "kind": "child_identified"
+          }
+        ]
+      },
+      {
+        "case": "accepted_incomplete_body_deadline_and_manager_restart",
+        "status": "PASS",
+        "at": 1796168480.320386,
+        "elapsed": 62.39164090156555
+      },
+      {
+        "case": "manager_stop_start_disable",
+        "status": "PASS",
+        "at": 1796168556.606434
+      }
+    ]
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "FAIL_OR_BLOCKED",
+      "error": "REAL_RESOURCE_FAILURE; operator memory-ready confirmation required",
+      "cleanup_error": null,
+      "report_sha256": "9e9becd0b61411ca16a88799af85d73d21ee00a78a619eeb29180d2c1c8fe42a"
+    },
+    {
+      "attempt": 2,
+      "status": "FAIL_OR_BLOCKED",
+      "error": "CLI failed acknowledge-fault: {\"state\": \"BLOCKED\", \"error\": \"[Errno 48] Address already in use\"}\n",
+      "cleanup_error": "[Errno 48] Address already in use",
+      "report_sha256": "3aecea8a392c7030b38beb3aa9973df5d254bc15ae9acfe4decb75261a6714b7"
+    },
+    {
+      "attempt": 3,
+      "status": "FAIL_OR_BLOCKED",
+      "error": "checkpoint resume accounting/cleanup",
+      "cleanup_error": null,
+      "report_sha256": "11d32f0edc195a528492ddc3f5068e6126ce20addddd4f97d81d231dfe5c4c38"
+    },
+    {
+      "attempt": 4,
+      "status": "FAIL_OR_BLOCKED",
+      "error": "coordinator stopped before ready",
+      "cleanup_error": null,
+      "report_sha256": "c7d9801517620fc633e34fdf45eac4592373111e8cb56397f7c348f3d6f35b17"
+    },
+    {
+      "attempt": 5,
+      "status": "PASS_PERSISTENT_ISOLATED_QUALIFICATION",
+      "error": null,
+      "cleanup_error": null,
+      "report_sha256": "e21bcc3b18b6c89c8bebd068dc7200ae44d943092643eb7281ac9837e42c119f"
+    }
+  ],
+  "final_cleanup": {
+    "state": "STOPPED",
+    "disabled": true,
+    "port_free": true,
+    "locks_free": true,
+    "launchagent_absent": true,
+    "unacknowledged_faults": 0,
+    "launchctl_exit": 113
+  },
+  "not_run": [
+    "physical logout/reboot/power-loss/storage-device failure",
+    "six-hour endurance",
+    "30-day endurance",
+    "production installation/migration/activation"
+  ],
+  "gate_RN12": "NOT AUTHORIZED"
+}

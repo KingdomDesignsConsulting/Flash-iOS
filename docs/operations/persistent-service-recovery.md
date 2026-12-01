@@ -13,4 +13,6 @@ No automatic rollback or restart after unexpected failure. These procedures do n
 
 Legacy recovery remains the separately approved historical infer-candidate-lazy32k selection and same-disk recovery-03 archive. The new coordinator verifies its availability but never invokes it. Its weaker native context admission and external dependency/metadata limitations remain. Any actual historical rollback needs its own valid operational authorization and client restrictions; old resident IDs are invalid and full histories required. Potentially executed tools are never blindly retried.
 
+December 1 recovery/qualification closure is documented in [the live report](persistent-service-live-qualification-2026-12-01.md). All twelve test reservations and failed evidence remain preserved; the finished isolated approval was explicitly revoked. Fault acknowledgment now distinguishes closed TCP TIME_WAIT from live exact/wildcard listeners. Journal initialization tolerates at most one second of SQLite opening contention; authoritative writes still fail immediately on contention.
+
 No production shutdown, restore, bootout, deletion or rollback occurred while developing this workstream.

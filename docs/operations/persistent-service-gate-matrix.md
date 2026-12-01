@@ -1,20 +1,24 @@
-# RN gate matrix — persistent coordinator, 2026-11-26
+# RN gate matrix — persistent coordinator, completed 2026-12-01
 
-Scoped update; prior evidence is preserved, not rewritten. Overall **CONDITIONAL — SPECIFIC OPERATIONAL GATES REMAIN**.
+**PERSISTENT SERVICE QUALIFIED — AWAITING PRODUCTION INSTALLATION AUTHORIZATION**
 
-| Gate | Evidence/status | Remaining action |
+Scope and exact evidence: [December 1 live report](persistent-service-live-qualification-2026-12-01.md), [sanitized JSON](results/persistent-service-live-qualification-2026-12-01.json). November26 historical qualification is preserved separately. Native source2affa23/binary0c137494 unchanged; initial live source1280413, final Python-only initialization repair7377bcd. No production installation or endpoint test.
+
+| Gate | Status | Evidence and limits |
 |---|---|---|
-|RN-01 native admission/drain|Accepted prior2affa23/0607402 qualification; no native edits|Retain frozen executable/source|
-|RN-02 isolated two renewals|Prior actual-model PASS|Not relabeled as new durable-service qualification|
-|RN-03 request-span/tool/session regressions|Prior seven live follow-ups PASS|New durable integration live groups pending|
-|RN-04 resource/supervision invariants|Prior73 + new tests pass; six-hour/6GiB/16GiB/GPU/lock retained|Observe new worker/coordinator integration live|
-|RN-05 durable journal|Implemented SQLite WAL/FULL, crash/reservation/write-fault tests PASS|Actual process lifecycle/journal live; no physical power-cut claim|
-|RN-06 durable fault latch|Implemented marker+fault history/ack, model-free PASS|Actual telemetry/exit/restart fault groups pending|
-|RN-07 persistent accounting|Implemented cumulative/rolling/minimum/clock fences, PASS|Actual multi-generation/coordinator-crash proof pending|
-|RN-08 generation/client interface|Persistent UUID/atomic status/authenticated UDS, PASS model-free|Live actual generation/session reconnection proof pending|
-|RN-09 recurring policy|Finite <=31days, explicit UID/install/artifact/recovery bindings, unapproved template, tests PASS|Isolated actual policy admission; no30day approval granted|
-|RN-10 fault qualification|118 normal +118 optimized model-free PASS|Targeted live A–F and repairs; physical logout/reboot/storage-loss NOT RUN|
-|RN-11 CLI/service manager|All commands implemented; tiny isolated LaunchAgent PASS; partial/foreign guards PASS|Full coordinator/model LaunchAgent and emergency/recovery live proof pending|
-|RN-12 production installation|Separate capability gate, unapproved receipt/template/procedures only|Explicit later authorization; no production changes permitted now|
+|RN-01 native admission/drain|PASS, prior accepted evidence retained|Frozen native executable; no numerical rebuild or tolerance change.|
+|RN-02 isolated renewals|PASS|Prior two renewals; new durable coordinator four generations/three automatic renewals in group A.|
+|RN-03 request/tool/session regressions|PASS in supported scope|Prior seven live follow-ups; new crossing512-token SSE complete before native A/reap; stale session409/full-history200. No Work B/MCP/GUI claim.|
+|RN-04 resource/supervision invariants|PASS|Initial genuine host-reserve stop reaped and faulted; fresh operator confirmation before retry. Post-confirmation min6.7463GiB host, peak2.2236GiB RSS; GPU three<30, cooperative lock,21600s unchanged. Not a six-hour endurance claim.|
+|RN-05 durable journal|PASS|Real process crash/reservation retention and12 charged launches; SQLite WAL/FULL; brief-open-lock correction plus sustained-lock/concurrent-write/corruption/full-database tests. No physical power-cut/storage-loss test.|
+|RN-06 durable fault latch|PASS|Resource/telemetry/child-exit faults persist across coordinator restart. Fresh explicit ack checks ownership/artifacts, launches nothing, erases no history. TIME_WAIT recovery correction tested against real exact/wildcard listeners.|
+|RN-07 persistent accounting|PASS|Three automatic renewals; crash/restart refusal; attempts/resumptions preserve all12 reservations. Model-free rolling/cumulative/minimum/clock/approval-copy tests. No counter reset.|
+|RN-08 generation/client interface|PASS|Fresh UUID publication after checkpoint/READY; actual stale-session rejection and full-history resubmission; private authenticated status/control; atomic status tests.|
+|RN-09 recurring policy|PASS, qualification approval only|Complete bound identities verified before launches; finite test-only11251 authority. Completed fixture archived/revoked. No production30day operating policy granted.|
+|RN-10 fault qualification|PASS within documented coverage|127 normal +127 optimized model-free tests; live A–F combined with accepted prior native evidence. Physical logout/reboot/storage failure and long endurance NOT RUN; fail-closed/manual recovery semantics retained.|
+|RN-11 CLI/service manager|PASS|Actual model/coordinator qualification LaunchAgent enable/disable/status/logs/restart/stop/start; accepted incomplete body408/drain/replacement; duplicate active coordinator refused. Own-label bootout verified; no KeepAlive/production install.|
+|RN-12 production installation|NOT AUTHORIZED|Separate installation receipt, reviewed operating policy, migration/activation and explicit operator authorization still required. No automatic deployment follows qualification.|
 
-Owner Work A: finish isolated live driver after exclusive-window confirmation, correct any failures, publish actual evidence. Architect: review scoped results/limitations and approve final installation only separately. No mandatory gate is silently waived by this matrix.
+Final isolated state: STOPPED/disabled, no recorded test model alive,11251 and ownership locks free, test LaunchAgent absent, no unacknowledged faults,12 reservations retained. Crash reservation7's original reaped bit is preserved; worker exit plus explicit PID/birth/port/lock reconciliation is recorded rather than fabricated history.
+
+Architect owns review and any later RN-12 authorization. A logged-in per-user service is not a pre-login daemon or a proven unattended30day deployment. Future tests must preserve the existing journal and charged allowances; never reset it to repeat a passed scenario.

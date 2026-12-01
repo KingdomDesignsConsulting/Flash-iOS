@@ -105,5 +105,12 @@
     "tools/native_drain_backend.py",
     "tools/test_persistent_service.py",
     "tools/qualify_persistent_service.py"
-  ]
+  ],
+  "latest_supplement": {
+    "date": "2026-12-01",
+    "report": "docs/operations/persistent-service-live-qualification-2026-12-01.md",
+    "results": "docs/operations/results/persistent-service-live-qualification-2026-12-01.json",
+    "disposition": "PERSISTENT SERVICE QUALIFIED \u2014 AWAITING PRODUCTION INSTALLATION AUTHORIZATION",
+    "historical_fields_below_not_rewritten": true
+  }
 }

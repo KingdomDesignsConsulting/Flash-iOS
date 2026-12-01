@@ -1,5 +1,7 @@
 # Persistent service qualification — 2026-11-26
 
+**Current qualification (December 1):** [Live closure, repairs and exact identities](persistent-service-live-qualification-2026-12-01.md). RN-05–11 passed within its documented scope; RN-12 remains unauthorized. The November 26 report below is preserved as historical evidence, including its then-pending gates.
+
 **CONDITIONAL — SPECIFIC OPERATIONAL GATES REMAIN**
 
 ## Tested and staged identity
