@@ -2,16 +2,22 @@
 """Actual-model qualification only; explicit exclusive window and fixture approval.
 Never installs production. Run only against a fresh private staged installation.
 """
-import argparse,fcntl,hashlib,json,os,pathlib,signal,socket,sqlite3,subprocess,sys,threading,time,urllib.request,urllib.error,uuid
+import argparse,fcntl,hashlib,json,os,shutil,pathlib,signal,socket,sqlite3,subprocess,sys,threading,time,urllib.request,urllib.error,uuid
 from service_journal import require,atomic_json
 from supervise_qualified_serve import LOCK
 P=pathlib.Path
 
+def validate_resource_resume(previous,policy,current_state,current_count,memory_ready):
+ require(memory_ready,'new explicit memory-ready confirmation required')
+ require(previous.get('installation')==policy['installation'] and previous.get('native_binary_sha256')==policy['binary_sha256'] and previous.get('native_source')==policy['native_source'],'resume installation/native identity mismatch')
+ require(previous.get('status')=='FAIL_OR_BLOCKED' and not previous.get('cases') and 'REAL_RESOURCE_FAILURE' in previous.get('error',''),'resume only initial resource refusal; do not repeat passed groups')
+ require(not previous.get('cleanup_error') and current_state=='FAULTED' and current_count==len(previous.get('launch_reservations',[])),'resume state/count/cleanup mismatch')
+
 def main():
- ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--runtime',type=P,required=True);ap.add_argument('--root',type=P,required=True);ap.add_argument('--out',type=P,required=True);ap.add_argument('--operator-exclusive-model',action='store_true',required=True);ap.add_argument('--approve-isolated-fixture',action='store_true',required=True);a=ap.parse_args();os.umask(0o077);a.out.mkdir(parents=True,mode=0o700,exist_ok=False)
+ ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--runtime',type=P,required=True);ap.add_argument('--root',type=P,required=True);ap.add_argument('--out',type=P,required=True);ap.add_argument('--operator-exclusive-model',action='store_true',required=True);ap.add_argument('--approve-isolated-fixture',action='store_true',required=True);ap.add_argument('--resume-resource-report',type=P);ap.add_argument('--operator-memory-ready',action='store_true');a=ap.parse_args();os.umask(0o077);a.out.mkdir(parents=True,mode=0o700,exist_ok=False)
  require(a.operator_exclusive_model and a.approve_isolated_fixture,'explicit isolated qualification authorization required')
  policy_path=a.root/'qualification-policy.approved.json';policy=json.loads((a.root/'qualification-policy.unapproved.json').read_text());require(policy['port']==11251,'isolated port only')
- cli_path=a.runtime/'tools/persistent_service.py';env=dict(PATH='/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin',HOME=str(P.home()),LANG='en_US.UTF-8',PYTHONPYCACHEPREFIX=str(a.root/'pycache'));report={'status':'INCOMPLETE','production_access':False,'cases':[],'started':time.time(),'native_source':policy['native_source'],'native_binary_sha256':policy['binary_sha256'],'probe_sha256':policy['probe_sha256'],'coordinator_source':policy['coordinator_source'],'installation':policy['installation'],'driver_sha256':hashlib.sha256(P(__file__).read_bytes()).hexdigest()};owned=[];label=None
+ cli_path=a.runtime/'tools/persistent_service.py';env=dict(PATH='/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin',HOME=str(P.home()),LANG='en_US.UTF-8',PYTHONPYCACHEPREFIX=str(a.root/'pycache'));report={'status':'INCOMPLETE','production_access':False,'cases':[],'started':time.time(),'native_source':policy['native_source'],'native_binary_sha256':policy['binary_sha256'],'probe_sha256':policy['probe_sha256'],'coordinator_source':policy['coordinator_source'],'installation':policy['installation'],'driver_sha256':hashlib.sha256(P(__file__).read_bytes()).hexdigest()};owned=[];label=None;prior_results={str(f.resolve()) for f in (a.root/'runs').glob('*/generation-*/result.json')} if a.resume_resource_report else set()
  def save():atomic_json(a.out/'result.json',report)
  def record(name,**v):report['cases'].append(dict(case=name,status='PASS',at=time.time(),**v));save();print('PASS',name,flush=True)
  def sql(query,args=()):
@@ -69,13 +75,22 @@ def main():
   except Exception as e:result.update(error=str(e),events=events,done=False)
  def forbid_resource_retry():
   for f in (a.root/'runs').glob('*/generation-*/result.json'):
+   if str(f.resolve()) in prior_results:continue
    r=json.loads(f.read_text());require(r.get('stop_reason') not in ('host_reserve','process_rss'),'REAL_RESOURCE_FAILURE; operator memory-ready confirmation required')
  try:
-  require(count()==0 and state()=='STOPPED','fresh journal required; never reset an earlier attempt')
+  if a.resume_resource_report:
+   previous=json.loads(a.resume_resource_report.read_text());validate_resource_resume(previous,policy,state(),count(),a.operator_memory_ready)
+   report['resume']={'prior_report_sha256':hashlib.sha256(a.resume_resource_report.read_bytes()).hexdigest(),'charged_reservations_retained':count(),'historical_run_evidence':{f:hashlib.sha256(P(f).read_bytes()).hexdigest() for f in prior_results}}
+   require_free()
+  else:require(count()==0 and state()=='STOPPED','fresh journal required; never reset an earlier attempt')
   # Metadata-only production listener check, never a production HTTP request.
   r=subprocess.run(['lsof','-nP','-iTCP:11241','-sTCP:LISTEN'],capture_output=True,text=True);require(not r.stdout.strip(),'production listener exists; exclusive window not established')
+  if policy_path.exists():shutil.copy2(policy_path,a.out/'prior-qualification-approval.json')
   policy.update(approved=True,valid_from=time.time()-1,valid_until=time.time()+7190,renew_seconds=60,minimum_interval=60,max_launches=30,rolling_seconds=7200,rolling_launches=30,qualification_faults=['telemetry','child-exit']);atomic_json(policy_path,policy);report['policy_sha256']=hashlib.sha256(policy_path.read_bytes()).hexdigest()
-  cli('check');seed=spawn('relocation-seed');seed.wait(timeout=240);forbid_resource_retry();require(seed.returncode==3 and state()=='FAULTED','relocation must refuse old checkpoint naturally')
+  cli('check')
+  if a.resume_resource_report:
+   charged=count();blocked=spawn('resource-fault-restart-refusal');blocked.wait(timeout=30);require(blocked.returncode==3 and count()==charged,'durable resource fault cleared or count reset');record('resource_fault_survives_coordinator_restart',launches=charged);acknowledge('Qualification owner confirmed new memory-ready window and verified owned resource-stop cleanup')
+  seed=spawn('relocation-seed');seed.wait(timeout=240);forbid_resource_retry();require(seed.returncode==3 and state()=='FAULTED','relocation must refuse old checkpoint naturally')
   faults=sql('SELECT * FROM faults');require('checkpoint restore/reuse failed' in faults[-1]['reason'],'unexpected seed failure');record('relocated_checkpoint_rejected_and_naturally_rebuilt')
   acknowledge('Qualification owner reviewed expected relocation rebuild and verified no orphan');wait_interval()
   before=count();steady=spawn('four-generations',4);first=ready(steady);target=first['expected_renewal_time'];wait(lambda:time.time()>=target-5,180)
