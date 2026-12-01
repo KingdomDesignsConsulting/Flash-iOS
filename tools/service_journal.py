@@ -42,7 +42,7 @@ class Journal:
    fd=os.open(self.path,os.O_CREAT|os.O_EXCL|os.O_RDWR|os.O_NOFOLLOW,0o600);os.close(fd)
   require(self.path.exists() and not self.path.is_symlink(),'missing/unsafe journal; explicit provisioning required')
   s=self.path.stat();require(stat.S_ISREG(s.st_mode) and s.st_nlink==1 and s.st_uid==os.getuid() and stat.S_IMODE(s.st_mode)==0o600,'unsafe journal ownership/mode/type');self.inode=s.st_ino;self.companions()
-  self.db=sqlite3.connect(str(self.path),timeout=0,isolation_level=None);self.db.row_factory=sqlite3.Row
+  self.db=sqlite3.connect(str(self.path),timeout=1,isolation_level=None);self.db.row_factory=sqlite3.Row
   try:
    require(self.db.execute('PRAGMA quick_check').fetchone()[0]=='ok','journal corruption')
    self.db.execute('PRAGMA journal_mode=WAL');self.db.execute('PRAGMA synchronous=FULL');self.db.execute('PRAGMA fullfsync=ON')
@@ -55,6 +55,9 @@ CREATE TABLE faults(id INTEGER PRIMARY KEY, wall REAL NOT NULL, reason TEXT NOT 
 COMMIT;''')
     self.db.execute('INSERT INTO meta VALUES(1,?,\'STOPPED\',NULL,?,NULL,NULL,NULL)',(str(uuid.uuid4()),time.time()))
    require(self.db.execute('SELECT count(*) FROM meta').fetchone()[0]==1,'journal schema/installation missing')
+   # Opening/last-reader WAL recovery may briefly race read-only status clients.
+   # Only initialization waits; competing authority writes still fail closed.
+   self.db.execute('PRAGMA busy_timeout=0')
   except Exception:
    self.db.close();raise
  def close(self):self.db.close()
