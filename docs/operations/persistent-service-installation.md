@@ -31,6 +31,8 @@ After a test, use `stop`, verify owned exit and lock/port release, then `launchc
 
 ## Future production install (separate authorization)
 
+The [December 2 RN-12 preflight and migration procedure](rn12-production-preflight-2026-12-02.md) records the staged identities and exact authorized-cutover commands for this Mac. Use that procedure for the staged installation.
+
 1. Architect accepts RN-05–11 evidence, including actual four-generation operation, crash/fault and service-manager tests. Confirm a fresh exclusive window, binary/source/model/recovery and coherent cache backup.
 2. Stage the exact runtime at its final permanent path. Authenticate48 native files, Python closure/interpreter, model49, profile and recovery. Seed/rebuild/restore the final-path checkpoint under isolated11251 first; port changes do not justify editing cache identities.
 3. Provision the final private journal once. Operator separately reviews a finite recurring policy (proposed30days, actual rate/ceiling) bound to that installation and source. No old cutover approval refresh.

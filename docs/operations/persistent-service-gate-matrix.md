@@ -17,7 +17,7 @@ Scope and exact evidence: [December 1 live report](persistent-service-live-quali
 |RN-09 recurring policy|PASS, qualification approval only|Complete bound identities verified before launches; finite test-only11251 authority. Completed fixture archived/revoked. No production30day operating policy granted.|
 |RN-10 fault qualification|PASS within documented coverage|127 normal +127 optimized model-free tests; live A–F combined with accepted prior native evidence. Physical logout/reboot/storage failure and long endurance NOT RUN; fail-closed/manual recovery semantics retained.|
 |RN-11 CLI/service manager|PASS|Actual model/coordinator qualification LaunchAgent enable/disable/status/logs/restart/stop/start; accepted incomplete body408/drain/replacement; duplicate active coordinator refused. Own-label bootout verified; no KeepAlive/production install.|
-|RN-12 production installation|NOT AUTHORIZED|Separate installation receipt, reviewed operating policy, migration/activation and explicit operator authorization still required. No automatic deployment follows qualification.|
+|RN-12 production installation|Preflight prepared. Installation awaits authorization.|Separate disabled production journal and unapproved policy and receipt. See the [December 2 preflight and migration procedure](rn12-production-preflight-2026-12-02.md).|
 
 Final isolated state: STOPPED/disabled, no recorded test model alive,11251 and ownership locks free, test LaunchAgent absent, no unacknowledged faults,12 reservations retained. Crash reservation7's original reaped bit is preserved; worker exit plus explicit PID/birth/port/lock reconciliation is recorded rather than fabricated history.
 

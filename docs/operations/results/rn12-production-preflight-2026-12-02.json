@@ -1,0 +1,112 @@
+{
+  "disposition": "RN-12 PREFLIGHT READY \u2014 AWAITING FINAL INSTALLATION AUTHORIZATION",
+  "accepted_RN_01_through_11": "1918bc2111f3b1d9a6f39e3bbbd396cfdd2212d2",
+  "ownership_observed_at": "2026-12-02T13:17:14-08:00",
+  "production_port_listener": null,
+  "production_launchagent_absent": true,
+  "matching_inference_process_found": false,
+  "gpu_utilization_percent": [
+    12,
+    14,
+    15
+  ],
+  "native_source": "2affa231958292feec6669c1a270eef839c165b1",
+  "binary_macho_uuid": "CAF1BE7E-D61F-3970-977F-28D9B0BE4748",
+  "model_free_tests": {
+    "focused-normal": {
+      "passed": 17,
+      "sha256": "086f4f5a7bf98bf1869204dd3c7750b465e3842ceb543ddec0b9cac501e258bf"
+    },
+    "focused-optimized": {
+      "passed": 17,
+      "sha256": "8fff981be82c8dcfd8ff68a289410dea018ec4dd90f1fd5f4ebfccf2fef940c9"
+    },
+    "full-normal": {
+      "passed": 131,
+      "sha256": "9a453a5e52fd7121f529c24f802c5e8aabed0d419b24ea8bc63afc87e7fafb94"
+    },
+    "full-optimized": {
+      "passed": 131,
+      "sha256": "a9c6e6481df9fa2b0e06d63e30964e7b33d8bd848f3b8bbe52a2f293219f6f87"
+    }
+  },
+  "staging": {
+    "coordinator_source": "b683167ba75d88424cf6d8972b579a52bff1d2bc",
+    "installation": "59741bb2-31ec-448b-8199-560c196c86d7",
+    "state_root": "/Users/knagel/Library/Application Support/Flash-iOS/Service",
+    "runtime_root": "/Users/knagel/Flash-iOS-Release/2026-11-26/persistent-service-runtime-01",
+    "launches": 0,
+    "qualification_launches_retained": 12,
+    "production_journal": {
+      "mode": "wal",
+      "integrity": "ok"
+    },
+    "staged_at": "2026-12-02T13:13:00.471353-08:00",
+    "cache_files": {
+      "warm-state/zstd-id2-flash-main-agent-044d582ce7e7a76f.state": "3f4db229d8ebe7b3547a7aa5d3ef97d9875ffe01448e8b0c8c16363c07e54e4d",
+      "warm-tools-cache/ebdfa478cecdd5e8.json": "552314a40e768f90ee8aff7c538fd54452a84b002682b3c1352da731afd56a6b",
+      "warm-tools-cache/flash-main-agent-warm.json": "825128399e21c06e0867760aac2de671326003144e8757e0637b6880853653f5"
+    },
+    "native_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+    "probe_sha256": "17c5b9f8fc596e95a9336c0f4f936c836d9e3a0ee927f470d8dd308b97280c1e",
+    "coordinator_dependencies": {
+      "tools/service_policy.py": "cdd8e2f062f0e77e926d1cf1095b1c220956f6c6ff874ebceb278fb5cbd29928",
+      "tools/native_drain_channel.py": "966717736dbbcc1833fa7d6019a8b4ddecb40a711cdb7e229dc8298a50eea5a0",
+      "tools/service_journal.py": "ac8bd7ee527670a32fbc5fac63edc5f56bfe38e6af99cee331aaa3baf50cae5e",
+      "tools/supervised_renewal.py": "922a68d7f627cccf0d3b11b407b8a3c6ac10d5212e69850316756cb819d41347",
+      "tools/qualify_mask63_missing.py": "bf351dedf7ba2b3488418f303478290e2d0672d2e271663c10a8f0ee0c89dc83",
+      "tools/flash-service": "693e7eccd9c2c98c71a33ad51a2bacb80a96911a854e1d4d5ba4eec5695e0213",
+      "tools/service_backend.py": "95f24317426b9ed19a179293b6028b25a6814f7942f7fdb2d9934ab5c719a29e",
+      "tools/native_drain_backend.py": "84d21d28ade8f9ac085e9a405b0b4fe237904c6664d5825986884caf4a2a409e",
+      "tools/persistent_service.py": "70cccea818adb14ca65ff984e2b44f1d1976b3fda0778b0822a0efb4ebfb5821",
+      "tools/supervise_qualified_serve.py": "c112fec6c939e013de5f95604ba78df1c538430167dbffefd7ea46d1d44b7321",
+      "tools/run_session_state_mission.py": "1f1429b9a30b54776ee05bda251acc5915b6e059cb4b252e8e6a7ed7c5c1fec8",
+      "tools/experiment_session_token_exact.py": "ec8c595e696dcbe1fe3f6a6c0fee2821445a2c432e85f3d65514222a6acb1723"
+    },
+    "policy_sha256": "dc13e70d22b7c09f6e4857a6f88845e53e3096ba8ac2faad3c2a8f6d9d11ac5d",
+    "candidate_binding_sha256": "217dacb2273731d1d667fb897362515383f063c141f348b162394fcd21dbf316",
+    "plist_sha256": "3faaece11f9f4efcfdf298a715bba5ed318c70dfc6a28ddb5db8885a2753d3ee",
+    "production_installation_sha256": "87dbd87ad84133c219a8f43d1e940b6a5ea40e3434b7b586953fb472babe52ce",
+    "manager_receipt_sha256": "eb9b3d7daf7749279ebbd6d3edf4f43538466bedd63999c1849b13d086957efc",
+    "runtime_relocated": false,
+    "activated": false
+  },
+  "staging_sha256": "29649c2fa60a8984407de42b9e97756a5b61b7d4be02d24c393d44938a125655",
+  "verifier_sha256": "7bb21683b37f113a90c259587bbd8a14a78b957ef507b90ae1ec35799513864f",
+  "verified_preflight": {
+    "stage_verified": true,
+    "installation": "59741bb2-31ec-448b-8199-560c196c86d7",
+    "port": 11241,
+    "coordinator_source": "b683167ba75d88424cf6d8972b579a52bff1d2bc",
+    "native_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+    "launchagent_registered": false,
+    "policy_approved": false,
+    "launch_reservations": 0,
+    "qualification_reservations": 12,
+    "checkpoint_unchanged": true,
+    "host_available_bytes": 10326769664,
+    "host_reserve_check_at_observation": true
+  },
+  "private_evidence": "/Users/knagel/Flash-iOS-Release/2026-12-02/rn12-preflight-01",
+  "proposed_policy": {
+    "port": 11241,
+    "valid_days": 30,
+    "renew_seconds": 19800,
+    "minimum_interval": 18000,
+    "max_process_seconds": 21600,
+    "rolling_seconds": 86400,
+    "rolling_launches": 5,
+    "max_launches": 150,
+    "host_reserve_bytes": 6442450944,
+    "rss_ceiling_bytes": 17179869184,
+    "context_limit": 32768,
+    "qualification_faults": [],
+    "keep_alive": false
+  },
+  "backup_verified": {
+    "historical_checksum_entries": 8,
+    "staged_cache_entries": 3
+  },
+  "new_model_live_tests": "NOT RUN \u2014 model-free RN-12 preparation",
+  "production_install_or_activation": "NOT RUN \u2014 awaits authorization"
+}
