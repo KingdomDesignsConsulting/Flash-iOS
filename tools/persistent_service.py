@@ -4,6 +4,7 @@ import argparse,contextlib,fcntl,json,os,pathlib,plistlib,queue,signal,socket,sq
 from service_journal import Journal,ServiceFault,require,private_dir,atomic_json,check_database_files
 from service_policy import load,verify,template,BINARY,SOURCE,installation_gate
 from supervised_renewal import coordinator_lock,owned_json
+from supervise_qualified_serve import require_port_free
 P=pathlib.Path
 VERSION='persistent-service-0.1'
 DEFAULT=P.home()/'Library/Application Support/Flash-iOS/Service'
@@ -57,6 +58,12 @@ class Control:
      if cmd=='status':reply=self.status()
      elif cmd=='qualification-fault':
       kind=q.get('kind');require(self.qualification(kind),'qualification fault not authorized');self.commands.put(('qualification-fault',kind));reply={'accepted':kind}
+     elif cmd=='restart':
+      status=self.status()
+      require(status.get('ready'),'restart requires a ready generation')
+      deadline=status['operator_restart_not_before']
+      require(time.time()>=deadline,'restart too early; service remains running until at least '+str(deadline))
+      self.commands.put(('restart',status['generation']));reply={'accepted':cmd}
      else:
       require(cmd in ('stop','restart','emergency-stop'),'invalid control command');self.commands.put(cmd);reply={'accepted':cmd}
      c.sendall((json.dumps(reply)+'\n').encode())
@@ -95,36 +102,57 @@ class Coordinator:
  def publish(self,state,**extra):
   m=self.j.meta();p=getattr(self,'p',{});now=self.wall()
   self.snapshot=dict(state=state,generation=m['current'],prior_generation=m['prior'],ready=state=='RUNNING',ownership_verified=False,checkpoint_restored=bool(getattr(self,'restored',False)),previous_resident_sessions_valid=False,endpoint='127.0.0.1:'+str(p.get('port',11251)),model='qwen3.5',binary_sha256=BINARY,automatic_renewal=state in ('RUNNING','DRAINING') and not (self.j.root/'disabled').exists(),remaining_lifetime=max(0,21600-(self.clock()-self.started)) if hasattr(self,'started') else 0,next_renewal=p.get('renew_seconds'),authorization_remaining=max(0,p.get('valid_until',0)-now),remaining_launches=max(0,p.get('max_launches',0)-self.j.status()['launches']),resource_limits={'host_min':6*1024**3,'rss_max':16*1024**3},recovery_verified=getattr(self,'recovery_verified',False))
-  self.snapshot.update(startup_timestamp=getattr(self,'started_wall',None),expected_renewal_time=(self.started_wall+p['renew_seconds']) if hasattr(self,'started_wall') else None,owned_model_identity=self.identity,supervisor_identity=getattr(self.b,'worker_identity',None),coordinator_identity=getattr(self.b,'coordinator_identity',None))
+  self.snapshot.update(startup_timestamp=getattr(self,'started_wall',None),expected_renewal_time=(self.started_wall+p['renew_seconds']) if hasattr(self,'started_wall') else None,operator_restart_not_before=(self.started_wall+p['minimum_interval']) if hasattr(self,'started_wall') else None,owned_model_identity=self.identity,supervisor_identity=getattr(self.b,'worker_identity',None),coordinator_identity=getattr(self.b,'coordinator_identity',None))
   self.snapshot.update(extra)
   atomic_json(self.j.root/'status.json',self.snapshot)
  def launch(self):
   require(not (self.j.root/'disabled').exists(),'automatic startup disabled');self.p,h=self.read(full=True);self.expected_hash=h;installation_gate(self.j.root,self.p);self.recovery_verified=True
-  self.gen=self.j.reserve(self.p,h,self.wall());self.started_wall=self.wall();self.started=self.clock();self.restored=False;self.publish('STARTING')
+  # A stop may arrive after reaping while verifying the next launch.
+  if self.gen is not None and self.drain_commands():return False
+  reservation_time=self.wall()
+  self.gen=self.j.reserve(self.p,h,reservation_time);self.started_wall=reservation_time;self.started=self.clock();self.restored=False;self.publish('STARTING')
   if self.b is None:self.b=self.factory(self.p,self.j.root/'runs',lambda:self.read(full=True),self.path,self.j.root)
   if hasattr(self.b,'worker_identity'):
    self.j.transition('STARTING','supervisor_owned',identity=self.b.worker_identity,coordinator=getattr(self.b,'coordinator_identity',None))
   self.identity=self.b.start(21600);self.j.child(self.gen,self.identity);self.b.ready(self.identity)
   log=(self.b.run_dir/'child.log').read_text(errors='replace');readiness=json.loads((self.b.run_dir/'readiness.json').read_text());timings=readiness['response']['flash_timings'];require('valid snapshot:' in log and timings.get('warm_prefix_reused') is True,'checkpoint restore/reuse failed');self.restored=True
   self.read();self.j.ready(self.gen,{'identity':self.identity,'checkpoint_restored':True,'evidence':str(self.b.run_dir),'usage':readiness['response']['usage']});self.publish('RUNNING',ownership_verified=True)
+  return True
+ def drain_commands(self):
+  stop_requested=False
+  while True:
+   try:command=self.commands.get_nowait()
+   except queue.Empty:return stop_requested
+   if command=='stop':stop_requested=True
+   if command=='emergency-stop':raise ServiceFault('explicit emergency shutdown')
+   if isinstance(command,tuple) and command[0]=='fault':raise ServiceFault(command[1])
+   # A restart already in progress satisfies restart intent. Stop takes priority.
+
  def drain(self,reason):
   self.j.transition('DRAINING','drain_requested',generation=self.gen,reason=reason);self.publish('DRAINING',ownership_verified=True);self.b.close_admission(self.identity)
+  stop_requested=False
   while not self.b.idle(self.identity):
    self.b.resources();require(self.clock()-self.started<21600,'hard deadline without drain ACK');time.sleep(.1)
-   try:
-    command=self.commands.get_nowait()
-    require(command!='emergency-stop','explicit emergency shutdown')
-   except queue.Empty:pass
+   stop_requested=self.drain_commands() or stop_requested
+  stop_requested=self.drain_commands() or stop_requested
   require(self.clock()-self.started<21600,'hard deadline after drain ACK')
   with self.ownership:
    self.j.transition('DRAINING','drain_acknowledged',generation=self.gen);self.publish('DRAINING',ownership_verified=False,shutdown_in_progress=True);self.b.stop_owned(self.identity);require(self.b.exited(self.identity) and self.b.port_free() and self.b.lock_released(),'unresolved owned exit/port/lock');self.j.reaped(self.gen,{'identity':self.identity,'reason':reason});self.identity=None
+  return self.drain_commands() or stop_requested
+ def stop_after_drain(self):
+  self.b.cleanup()
+  self.j.transition('STOPPED','operator_stopped',generation=self.gen)
+  self.publish('STOPPED')
+
  def run(self,max_generations=None):
   # max_generations is only a bounded qualification stop, never a safety bypass.
   self.j.claim({'pid':os.getpid(),'instance':str(uuid.uuid4()),'started':self.wall()});count=0
   if (self.j.root/'disabled').exists():self.j.transition('STOPPED','startup_disabled');self.publish('STOPPED');return
   try:
    while True:
-    self.launch();count+=1;reason='scheduled';stop=False;authorization_fault=None
+    if not self.launch():
+     self.stop_after_drain();return
+    count+=1;reason='scheduled';stop=False;authorization_fault=None
     while True:
      self.b.resources();require(self.b.identity()==self.identity and self.b.alive(),'unexpected child/ownership change');require(self.clock()-self.started<21600,'hard lifetime expired')
      try:self.read()
@@ -135,14 +163,16 @@ class Coordinator:
       if isinstance(cmd,tuple) and cmd[0]=='qualification-fault':
        require(self.p['port']==11251 and cmd[1] in self.p['qualification_faults'],'test fault not authorized');fault_result=self.b.qualification_fault(cmd[1],self.identity);raise ServiceFault('qualification '+cmd[1]+' fault: '+json.dumps(fault_result))
       if cmd=='emergency-stop':raise ServiceFault('explicit emergency shutdown')
-      if cmd in ('stop','restart'):reason='operator';stop=cmd=='stop';break
+      if cmd=='stop':reason='operator';stop=True;break
+      if cmd==('restart',self.gen) and self.wall()>=self.started_wall+self.p['minimum_interval']:
+       reason='operator';break
      except queue.Empty:pass
      self.publish('RUNNING',ownership_verified=True,memory=self.b.resources())
      if self.clock()-self.started>=self.p['renew_seconds']:break
-    self.drain(reason)
+    stop=self.drain(reason) or stop
     if authorization_fault:raise ServiceFault(authorization_fault)
     if stop or (max_generations is not None and count>=max_generations) or (self.j.root/'disabled').exists():
-     self.b.cleanup();self.j.transition('STOPPED','operator_stopped',generation=self.gen);self.publish('STOPPED');return
+     self.stop_after_drain();return
   except BaseException as e:
    try:
     if self.b:
@@ -175,23 +205,14 @@ def readonly(root):
 def plist(root,policy,port=11251):
  # Staged only: never write ~/Library/LaunchAgents or invoke launchctl here.
  return {'Label':('net.kingdomdesigns.flash-ios.service' if port==11241 else 'net.kingdomdesigns.flash-ios.qualification.'+readonly(root)['installation']),'ProgramArguments':['/usr/bin/env','-i','PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin','HOME='+str(P.home()),'LANG=en_US.UTF-8','PYTHONPYCACHEPREFIX='+str(root/'pycache'),sys.executable,'-E','-s',str(P(__file__).resolve()),'--root',str(root),'--policy',str(policy),'start','--foreground','--launchagent'],'RunAtLoad':True,'KeepAlive':False,'EnvironmentVariables':{'PATH':'/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin','LANG':'en_US.UTF-8'},'StandardOutPath':str(root/'coordinator.stdout.log'),'StandardErrorPath':str(root/'coordinator.stderr.log')}
+def manager_receipt_path(root,port):
+ return root/('production-launchagent.json' if port==11241 else 'qualification-launchagent.json')
+
 def validate_receipt(root,policy,port=11251):
- receipt,_=owned_json(root/'qualification-launchagent.json');expected=plist(root,policy,port);staged=root/'LaunchAgent.staged.plist'
+ receipt,_=owned_json(manager_receipt_path(root,port));expected=plist(root,policy,port);staged=root/'LaunchAgent.staged.plist'
  require(receipt.get('phase')=='COMMITTED' and receipt['uid']==os.getuid() and receipt['installation']==readonly(root)['installation'],'partial/unowned LaunchAgent installation')
  require(receipt['label']==expected['Label'] and receipt['plist_sha256']==__import__('hashlib').sha256(staged.read_bytes()).hexdigest() and plistlib.loads(staged.read_bytes())==expected,'LaunchAgent receipt/configuration mismatch')
  return receipt
-
-def require_port_free(port):
- # macOS permits a specific-address SO_REUSEADDR bind beside a wildcard
- # listener. Refuse any connectable listener before the TIME_WAIT-safe bind.
- import errno
- with socket.socket() as probe:
-  probe.settimeout(1)
-  require(probe.connect_ex(('127.0.0.1',port))==errno.ECONNREFUSED,
-          'port occupied or listener absence unverified')
- with socket.socket() as s:
-  s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
-  s.bind(('127.0.0.1',port))
 
 def prove_unreaped_models_gone(policy,rows):
  import subprocess
@@ -226,6 +247,7 @@ def main():
     require(a.fault_kind is not None,'fault kind required');result=control(root,'qualification-fault',kind=a.fault_kind)
    elif a.command in ('stop','restart'):
     previous=control(root,'status');require(a.command!='restart' or previous.get('ready'),'restart requires a ready generation');result=control(root,'emergency-stop' if a.emergency else a.command)
+    require('error' not in result,result.get('error'))
     if not a.emergency:result=wait_for_change(root,previous.get('generation'),stopping=a.command=='stop')
    elif a.command=='status':
     try:result=control(root,'status');result['coordinator_reachable']=True
@@ -233,9 +255,7 @@ def main():
    elif a.command=='start' and not a.foreground:
     import subprocess
     require(a.policy is not None,'policy required');m=readonly(root);policy,h=load(a.policy,m['installation']);verify(policy);installation_gate(root,policy)
-    receipt,_=owned_json(root/'qualification-launchagent.json');staged=root/'LaunchAgent.staged.plist';expected=plist(root,a.policy,policy['port'])
-    require(receipt.get('phase')=='COMMITTED' and receipt['uid']==os.getuid() and receipt['installation']==m['installation'] and receipt['label']==expected['Label'],'foreign service manager receipt')
-    require(receipt['plist_sha256']==__import__('hashlib').sha256(staged.read_bytes()).hexdigest() and plistlib.loads(staged.read_bytes())==expected,'LaunchAgent configuration changed')
+    receipt=validate_receipt(root,a.policy,policy['port']);expected=plist(root,a.policy,policy['port'])
     require(not (root/'disabled').exists(),'automatic startup disabled')
     require(m['state']=='STOPPED' and not (root/'fault.blocked').exists(),'prior state requires explicit reconciliation/acknowledgment')
     registered=subprocess.run(['launchctl','print','gui/'+str(os.getuid())+'/'+receipt['label']],capture_output=True,text=True,check=True);verify_registered_job(registered.stdout,expected)
@@ -269,7 +289,6 @@ def main():
      j=Journal(root)
      def fresh():
       require(a.policy is not None,'policy required');policy,h=load(a.policy,j.meta()['installation']);verify(policy)
-      from native_drain_backend import NativeDrainBackend
       from supervise_qualified_serve import LOCK
       require_port_free(policy['port'])
       with coordinator_lock(LOCK):pass

@@ -1,4 +1,4 @@
-import contextlib,json,os,pathlib,sqlite3,subprocess,sys,tempfile,time,unittest
+import contextlib,json,os,pathlib,queue,sqlite3,subprocess,sys,tempfile,time,unittest
 from unittest.mock import patch
 from service_journal import Journal,ServiceFault,atomic_json
 from service_policy import template,validate
@@ -151,6 +151,67 @@ class CoordinatorTests(unittest.TestCase):
   svc=self.fixture()
   with patch.object(svc,'verify',return_value=True),patch.object(svc.time,'sleep',return_value=None):self.co.run(max_generations=4)
   self.assertEqual(self.j.status()['launches'],4);self.assertEqual(self.j.meta()['state'],'STOPPED');self.assertTrue(self.b.cleaned);self.assertNotEqual(self.j.meta()['current'],self.j.meta()['prior'])
+ def test_stop_during_scheduled_drain_survives_until_ack(self):
+  svc=self.fixture()
+  idle=self.b.idle
+  def request_stop_while_busy(identity):
+   result=idle(identity)
+   if self.b.drain_checks==1:self.co.commands.put('stop')
+   return result
+  self.b.idle=request_stop_while_busy
+  with patch.object(svc,'verify'),patch.object(svc.time,'sleep'):
+   self.co.run(max_generations=2)
+  self.assertEqual(self.b.drain_checks,3)
+  self.assertEqual(self.j.status()['launches'],1)
+  self.assertEqual(self.j.meta()['state'],'STOPPED')
+
+ def test_stop_on_ack_or_during_owned_shutdown_blocks_relaunch(self):
+  for moment in ('ack','reap'):
+   with self.subTest(moment=moment),tempfile.TemporaryDirectory() as temp:
+    self.root=P(temp).resolve()
+    self.root.chmod(0o700)
+    original_journal=self.j
+    self.j=Journal(self.root,create=True)
+    try:
+     self.policy['installation']=self.j.meta()['installation']
+     svc=self.fixture()
+     idle=self.b.idle
+     stop_owned=self.b.stop_owned
+     def ack(identity):
+      result=idle(identity)
+      if result and moment=='ack':self.co.commands.put('stop')
+      return result
+     def reap(identity):
+      stop_owned(identity)
+      if moment=='reap':self.co.commands.put('stop')
+     self.b.idle=ack
+     self.b.stop_owned=reap
+     with patch.object(svc,'verify'),patch.object(svc.time,'sleep'):
+      self.co.run(max_generations=2)
+     self.assertEqual(self.j.status()['launches'],1)
+     self.assertEqual(self.j.meta()['state'],'STOPPED')
+    finally:
+     self.j.close()
+     self.j=original_journal
+
+ def test_early_restart_is_refused_without_sending_drain(self):
+  svc=self.fixture()
+  original=self.b.ready
+  def queue_commands(identity):
+   original(identity)
+   self.co.commands.put(('restart',self.co.gen))
+   self.co.commands.put('stop')
+  self.b.ready=queue_commands
+  close_admission=self.b.close_admission
+  def close_after_stop(identity):
+   self.assertTrue(self.co.commands.empty(),'early restart initiated drain before explicit stop')
+   return close_admission(identity)
+  self.b.close_admission=close_after_stop
+  with patch.object(svc,'verify'),patch.object(svc.time,'sleep'):
+   self.co.run(max_generations=2)
+  self.assertEqual(self.j.status()['launches'],1)
+  self.assertEqual(self.j.meta()['state'],'STOPPED')
+
  def test_backend_fault_latches_no_relaunch(self):
   svc=self.fixture();self.fault=True
   with patch.object(svc,'verify',return_value=True):
@@ -195,6 +256,23 @@ class ControlTests(unittest.TestCase):
     self.assertEqual(control(root,'status')['generation'],'fixture');self.assertEqual(control(root,'stop')['accepted'],'stop');self.assertEqual(q.get(timeout=1),'stop')
     self.assertIn('error',control(root,'arbitrary-signal',pid=1));self.assertIn('error',control(root,'qualification-fault',kind='child-exit'));self.assertTrue(q.empty())
    finally:server.close()
+ def test_early_restart_gets_explicit_error_and_no_command(self):
+  from persistent_service import Control,control
+  with tempfile.TemporaryDirectory() as temp:
+   root=P(temp).resolve()
+   commands=queue.Queue()
+   state={'ready':True,'generation':'fixture','operator_restart_not_before':time.time()+60}
+   server=Control(root,lambda:state,commands)
+   server.start()
+   try:
+    self.assertIn('restart too early',control(root,'restart')['error'])
+    self.assertTrue(commands.empty())
+    state['operator_restart_not_before']=time.time()-1
+    self.assertEqual(control(root,'restart'),{'accepted':'restart'})
+    self.assertEqual(commands.get(timeout=1),('restart','fixture'))
+   finally:
+    server.close()
+
  def test_stale_socket_never_silently_replaced(self):
   import queue,socket
   from persistent_service import Control

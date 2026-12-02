@@ -2,10 +2,10 @@
 No production port, recurring-policy bypass, launchd, arbitrary signals or rollback.
 The existing supervisor owns every model child and its resource/lifetime limits.
 """
-import fcntl,json,os,pathlib,signal,socket,stat,threading,time,urllib.request
+import fcntl,json,os,pathlib,signal,stat,threading,time,urllib.request
 from native_drain_channel import DrainChannel,DrainError
 from supervised_renewal import Blocked,need,digest
-from supervise_qualified_serve import supervise,telemetry,HOST_MIN,RSS_MAX,LOCK
+from supervise_qualified_serve import supervise,telemetry,HOST_MIN,RSS_MAX,LOCK,require_port_free
 from qualify_mask63_missing import wait_gpu
 
 P=pathlib.Path
@@ -49,9 +49,7 @@ class NativeDrainBackend:
 
     def port_free(self):
         try:
-            with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as s:
-                s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
-                s.bind(('127.0.0.1',PORT))
+            require_port_free(PORT)
             return True
         except OSError:return False
 

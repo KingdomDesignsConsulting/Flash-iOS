@@ -1,10 +1,23 @@
 #!/usr/bin/env python3
 """Opt-in candidate-only supervisor. Never inventories/kills unrelated processes."""
-import argparse,fcntl,hashlib,json,math,os,pathlib,re,signal,stat,subprocess,threading,time
+import argparse,errno,fcntl,hashlib,json,math,os,pathlib,re,signal,socket,stat,subprocess,threading,time
 GIB=1024**3
 HOST_MIN=6*GIB
 RSS_MAX=16*GIB
 LOCK=pathlib.Path('/private/tmp')/f'flash-ios-qualified-model-{os.getuid()}.lock'
+def require_port_free(port):
+    """Require a free loopback listener while allowing recently closed TCP connections."""
+    address = ('127.0.0.1', port)
+    # On macOS a reusable specific-address bind can coexist with a wildcard
+    # listener. The connect check detects that listener before binding.
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        if probe.connect_ex(address) != errno.ECONNREFUSED:
+            raise OSError(errno.EADDRINUSE, 'port occupied or listener absence unverified')
+    with socket.socket() as candidate:
+        candidate.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        candidate.bind(address)
+
 def telemetry(probe,pid):
     result=subprocess.run([str(probe),str(pid)],capture_output=True,text=True,timeout=3,check=True)
     data=json.loads(result.stdout)
