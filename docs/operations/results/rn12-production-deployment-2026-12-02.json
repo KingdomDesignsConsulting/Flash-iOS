@@ -1,0 +1,184 @@
+{
+  "disposition": "PERSISTENT PRODUCTION SERVICE DEPLOYED \u2014 RN-12 PASS",
+  "authorized_preflight_commit": "66aecda3de753566bf4cdda0ee7ec4ac90db8eda",
+  "native_source": "2affa231958292feec6669c1a270eef839c165b1",
+  "production_installation": "59741bb2-31ec-448b-8199-560c196c86d7",
+  "launchagent": "net.kingdomdesigns.flash-ios.service",
+  "endpoint": "127.0.0.1:11241",
+  "previous_owner_found": false,
+  "registered_at": "2026-12-02T14:40:41-08:00",
+  "receipts_committed_at": "2026-12-02T14:41:12-08:00",
+  "activation_cli_exited_at": "2026-12-02T14:44:45-08:00",
+  "incomplete_installation_blocked_before_first_launch": true,
+  "acceptance": [
+    {
+      "verified_at": "2026-12-02T14:44:56.797287-08:00",
+      "generation": "2b48444b-858b-41dd-95da-df5abc0efc74",
+      "launched": "2026-12-02T14:43:28.814516-08:00",
+      "scheduled_renewal": "2026-12-02T20:13:28.814516-08:00",
+      "valid_from": "2026-12-02T14:40:26.998625-08:00",
+      "valid_until": "2027-01-01T14:40:26.998625-08:00",
+      "policy_sha256": "4406765c7b0b88bc4c376e53f8be2760f73f600bc0298f92f01018668a236723",
+      "native_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+      "coordinator_commit": "b683167ba75d88424cf6d8972b579a52bff1d2bc",
+      "installed_plist_sha256": "3faaece11f9f4efcfdf298a715bba5ed318c70dfc6a28ddb5db8885a2753d3ee",
+      "launch_reservations": 1,
+      "owned_processes": {
+        "coordinator": {
+          "pid": 13804,
+          "ppid": 1,
+          "tty": "??",
+          "executable": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+        },
+        "worker": {
+          "pid": 13826,
+          "ppid": 13804,
+          "tty": "??",
+          "executable": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+        },
+        "model": {
+          "pid": 13859,
+          "ppid": 13826,
+          "tty": "??",
+          "executable": "/Users/knagel/Flash-iOS-Release/2026-11-26/persistent-service-runtime-01/metal_infer/infer-mask63-drain-20261126"
+        }
+      },
+      "resource_sample": {
+        "host_available_bytes": 8309719040,
+        "rss_bytes": 1324941312,
+        "physical_bytes": 1974307744,
+        "start_abstime": 300035940659
+      },
+      "gpu_admission": [
+        0,
+        0,
+        0
+      ],
+      "health": {
+        "status": "ok",
+        "model": "qwen3.5"
+      },
+      "listed_model": "qwen3.5",
+      "ready_text": "READY",
+      "finish_reason": "stop",
+      "usage": {
+        "total_tokens": 715,
+        "completion_tokens": 2,
+        "prompt_tokens": 713
+      },
+      "cached_prefix_tokens": 691,
+      "keep_alive": false,
+      "launchd_parent_verified": true
+    },
+    {
+      "verified_at": "2026-12-02T14:45:25.115271-08:00",
+      "generation": "2b48444b-858b-41dd-95da-df5abc0efc74",
+      "launched": "2026-12-02T14:43:28.814516-08:00",
+      "scheduled_renewal": "2026-12-02T20:13:28.814516-08:00",
+      "valid_from": "2026-12-02T14:40:26.998625-08:00",
+      "valid_until": "2027-01-01T14:40:26.998625-08:00",
+      "policy_sha256": "4406765c7b0b88bc4c376e53f8be2760f73f600bc0298f92f01018668a236723",
+      "native_sha256": "0c1374946155fc0b83a5d6bc76981fbc8c2de5306294d027ccdfd211a84b0c70",
+      "coordinator_commit": "b683167ba75d88424cf6d8972b579a52bff1d2bc",
+      "installed_plist_sha256": "3faaece11f9f4efcfdf298a715bba5ed318c70dfc6a28ddb5db8885a2753d3ee",
+      "launch_reservations": 1,
+      "owned_processes": {
+        "coordinator": {
+          "pid": 13804,
+          "ppid": 1,
+          "tty": "??",
+          "executable": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+        },
+        "worker": {
+          "pid": 13826,
+          "ppid": 13804,
+          "tty": "??",
+          "executable": "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+        },
+        "model": {
+          "pid": 13859,
+          "ppid": 13826,
+          "tty": "??",
+          "executable": "/Users/knagel/Flash-iOS-Release/2026-11-26/persistent-service-runtime-01/metal_infer/infer-mask63-drain-20261126"
+        }
+      },
+      "resource_sample": {
+        "host_available_bytes": 7962001408,
+        "rss_bytes": 1124679680,
+        "physical_bytes": 1974340512,
+        "start_abstime": 300035940659
+      },
+      "gpu_admission": [
+        0,
+        0,
+        0
+      ],
+      "health": {
+        "status": "ok",
+        "model": "qwen3.5"
+      },
+      "listed_model": "qwen3.5",
+      "ready_text": "READY",
+      "finish_reason": "stop",
+      "usage": {
+        "total_tokens": 715,
+        "completion_tokens": 2,
+        "prompt_tokens": 713
+      },
+      "cached_prefix_tokens": 691,
+      "keep_alive": false,
+      "launchd_parent_verified": true
+    }
+  ],
+  "resource_observations": {
+    "generation_supervisor_start": "2026-12-02T14:44:30.116028-08:00",
+    "model_pid": 13859,
+    "prelaunch": {
+      "host_available_bytes": 8874213376,
+      "rss_bytes": 0,
+      "physical_bytes": 0,
+      "start_abstime": 0
+    },
+    "samples": 89,
+    "minimum_host_available_bytes": 6499221504,
+    "peak_model_rss_bytes": 1455505408,
+    "qualification_launch_reservations": 12
+  },
+  "journal_event_times": {
+    "generation_ready": "2026-12-02T14:44:45.718555-08:00",
+    "child_identified": "2026-12-02T14:44:38.988838-08:00",
+    "supervisor_owned": "2026-12-02T14:43:29.064292-08:00",
+    "launch_reserved": "2026-12-02T14:43:28.815582-08:00",
+    "coordinator_claimed": "2026-12-02T14:42:59.311637-08:00"
+  },
+  "preflight_artifacts_verified": true,
+  "historical_and_staged_cache_backups_verified": true,
+  "policy": {
+    "valid_days": 30,
+    "renew_seconds": 19800,
+    "minimum_interval": 18000,
+    "max_process_seconds": 21600,
+    "rolling_seconds": 86400,
+    "rolling_launches": 5,
+    "max_launches": 150,
+    "context_tokens": 32768,
+    "host_reserve_bytes": 6442450944,
+    "rss_ceiling_exclusive_bytes": 17179869184,
+    "qualification_faults": [],
+    "keep_alive": false
+  },
+  "private_evidence": "/Users/knagel/Flash-iOS-Release/2026-12-02/rn12-deployment-01",
+  "private_evidence_sha256": {
+    "verified-preflight.log": "345628f9cc5c7fdaae73206777cd26b5a4e15dbdf43466bdf68365d7ebce970e",
+    "registration.log": "0fb9b3e6876e7782447aa1e37c827b550367c96480bc9f41fc89c3bc239c1711",
+    "commit-receipts.log": "998103a8730d40db755e2dfac76d8e6698e21a4250bfd302771283d3f56df8ce",
+    "activation.log": "71badfd3830dc62fedd0f264731de50f67223862455454c54cc1b5f11b49ce84",
+    "acceptance-01.json": "6f337792dd775010b5dc908cb4253d65196e6ac0a7c61264c32f377136287805",
+    "acceptance-02.json": "fc708831c0daac2e5dc90991c20fe919dbfddb8d0f999298203ab9215f0b9a83",
+    "live-resource-summary.json": "738d138559efd3322a3d6e9ca64f2f04a5ecf32add7611c82a7671f94c84ecb0",
+    "journal-events-sanitized.json": "6413e171ae68613be677c726242e487d1f580ecc6d6a9afc35a8028870f3334a",
+    "launchd-final.log": "bd45f10613088cf7ccf691f04f1fb9d3a0299ccb0f4d5927661ea49ac37b68c9"
+  },
+  "scheduled_production_renewal_observed": false,
+  "logout_or_reboot_tested": false
+}

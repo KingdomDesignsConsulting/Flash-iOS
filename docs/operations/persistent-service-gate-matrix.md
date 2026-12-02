@@ -1,8 +1,8 @@
-# RN gate matrix — persistent coordinator, completed 2026-12-01
+# RN gate matrix — persistent coordinator and production installation
 
-**PERSISTENT SERVICE QUALIFIED — AWAITING PRODUCTION INSTALLATION AUTHORIZATION**
+**PERSISTENT PRODUCTION SERVICE DEPLOYED — RN-12 PASS**
 
-Scope and exact evidence: [December 1 live report](persistent-service-live-qualification-2026-12-01.md), [sanitized JSON](results/persistent-service-live-qualification-2026-12-01.json). November26 historical qualification is preserved separately. Native source2affa23/binary0c137494 unchanged; initial live source1280413, final Python-only initialization repair7377bcd. No production installation or endpoint test.
+Scope and exact evidence: [December 1 live report](persistent-service-live-qualification-2026-12-01.md), [sanitized JSON](results/persistent-service-live-qualification-2026-12-01.json). November26 historical qualification is preserved separately. Native source2affa23/binary0c137494 unchanged; initial live source1280413, final Python-only initialization repair7377bcd. The [December 2 deployment report](rn12-production-deployment-2026-12-02.md) records production installation and endpoint acceptance.
 
 | Gate | Status | Evidence and limits |
 |---|---|---|
@@ -17,7 +17,7 @@ Scope and exact evidence: [December 1 live report](persistent-service-live-quali
 |RN-09 recurring policy|PASS, qualification approval only|Complete bound identities verified before launches; finite test-only11251 authority. Completed fixture archived/revoked. No production30day operating policy granted.|
 |RN-10 fault qualification|PASS within documented coverage|127 normal +127 optimized model-free tests; live A–F combined with accepted prior native evidence. Physical logout/reboot/storage failure and long endurance NOT RUN; fail-closed/manual recovery semantics retained.|
 |RN-11 CLI/service manager|PASS|Actual model/coordinator qualification LaunchAgent enable/disable/status/logs/restart/stop/start; accepted incomplete body408/drain/replacement; duplicate active coordinator refused. Own-label bootout verified; no KeepAlive/production install.|
-|RN-12 production installation|Preflight prepared. Installation awaits authorization.|Separate disabled production journal and unapproved policy and receipt. See the [December 2 preflight and migration procedure](rn12-production-preflight-2026-12-02.md).|
+|RN-12 production installation|PASS|Operator-authorized 30-day policy. Production installed and verified on 11241 after the activation CLI exited. See [December 2 deployment evidence](rn12-production-deployment-2026-12-02.md).|
 
 Final isolated state: STOPPED/disabled, no recorded test model alive,11251 and ownership locks free, test LaunchAgent absent, no unacknowledged faults,12 reservations retained. Crash reservation7's original reaped bit is preserved; worker exit plus explicit PID/birth/port/lock reconciliation is recorded rather than fabricated history.
 
