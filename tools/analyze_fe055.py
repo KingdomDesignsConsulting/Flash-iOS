@@ -11,7 +11,6 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import re
 import statistics
 import sys
 
@@ -81,17 +80,28 @@ def parse_trace(path):
                         row[expert] = (bits, size)
                     routes[key] = (mode, row)
                 elif kind == "GROUP":
-                    need(len(fields) == 11, "malformed GROUP")
-                    layer, base, rows, unique, hits, mapped, read, mb, rb = map(int, fields[2:])
+                    need(len(fields) >= 11, "malformed GROUP")
+                    layer, base, rows, unique, hits, mapped, read, mb, rb = map(int, fields[2:11])
                     need(0 <= layer < layers and 0 <= base < 32768 and rows == 128
                          and base+rows <= 32768 and 0 < unique <= experts
                          and min(hits, mapped, read, mb, rb) >= 0
                          and unique == hits+mapped+read, "invalid group geometry")
+                    need(len(fields) == 11+unique, "missing group source identities")
+                    sources = {}
+                    for item in fields[11:]:
+                        es, source = item.split(":")
+                        e = int(es)
+                        need(0 <= e < experts and e not in sources and source in ("h","m","r"),
+                             "invalid group source")
+                        sources[e] = source
+                    need(Counter(sources.values()) == Counter({k:v for k,v in
+                         (("h",hits),("m",mapped),("r",read)) if v}),
+                         "group source counts mismatch")
                     key = (layer, base)
                     need(key not in groups, "duplicate GROUP")
                     groups[key] = dict(rows=rows, unique=unique, hits=hits,
                                        mapped_groups=mapped, pread_groups=read,
-                                       mapped_bytes=mb, pread_bytes=rb)
+                                       mapped_bytes=mb, pread_bytes=rb, sources=sources)
                 elif kind == "PHASE":
                     need(len(fields) == 11, "malformed PHASE")
                     layer, base = map(int, fields[2:4])
@@ -128,10 +138,13 @@ def parse_trace(path):
             covered.add(key)
             union.update(routes[key][1])
         need(len(union) == group["unique"], "group unique count disagrees with rows")
-        need(group["mapped_bytes"]+group["pread_bytes"] <= sum(s for _, s in union.values()),
-             "staging bytes exceed unique packed bytes")
-        need(group["hits"] <= sum(b == 4 for b, _ in union.values()),
-             "reported hot cache hits exceed Q4 groups")
+        sources = group["sources"]
+        need(sources.keys() == union.keys(), "group source identities differ from routes")
+        need(all(union[e][0] == 4 for e,s in sources.items() if s == "h"),
+             "Q2 group incorrectly reported resident")
+        need(sum(union[e][1] for e,s in sources.items() if s == "m") == group["mapped_bytes"]
+             and sum(union[e][1] for e,s in sources.items() if s == "r") == group["pread_bytes"],
+             "staging bytes disagree with expert identities")
     need(covered == {key for key, (mode, _) in routes.items() if mode == "grouped"},
          "grouped rows missing group evidence")
     return dict(header=header, events=events, routes=routes, groups=groups,
@@ -178,11 +191,13 @@ def summarize(data, prefill_end):
     for _, base in groups:
         need(base+128 <= prefill_end, "grouped slab crosses declared prefill boundary")
     out = {}
+    per_layer = {}
     for phase, bounds in (("prefill", (0, prefill_end)),
                           ("decode_forward", (prefill_end, positions[-1]+1))):
         start, end = bounds
         for mode in ("serial", "grouped"):
             runs = []
+            by_layer = defaultdict(list)
             for layer in range(layers):
                 run = []
                 for pos in range(start, end):
@@ -191,9 +206,11 @@ def summarize(data, prefill_end):
                         run.append(row)
                     elif run:
                         runs.append(run)
+                        by_layer[layer].append(run)
                         run = []
                 if run:
                     runs.append(run)
+                    by_layer[layer].append(run)
             if not runs:
                 continue
             results = {}
@@ -203,10 +220,26 @@ def summarize(data, prefill_end):
                 stats["uncovered_layer_rows"] = sum(map(len,runs))-len(windows)*n
                 results[str(n)] = stats
             out[f"{phase}:{mode}"] = results
+            per_layer[f"{phase}:{mode}"] = {
+                str(layer): {str(n): quant_stats([run[i:i+n] for run in lr
+                    for i in range(0,len(run)-n+1,n)]) for n in WIDTHS}
+                for layer, lr in by_layer.items()}
     stage = dict(groups=len(groups))
     for name in ("unique","hits","mapped_groups","pread_groups","mapped_bytes","pread_bytes"):
         stage[name] = sum(g[name] for g in groups.values())
     stage["phase_wall_sums_ms"] = {f:sum(v[f] for v in phases.values()) for f in PHASE_FIELDS}
+    source_bytes = defaultdict(Counter)
+    source_groups = defaultdict(Counter)
+    for (layer, base), g in groups.items():
+        for e, source in g["sources"].items():
+            bits, size = data["manifest"][(layer,e)]
+            source_bytes[str(bits)][source] += size
+            source_groups[str(bits)][source] += 1
+    stage["unique_packed_bytes_by_quant_and_source"] = source_bytes
+    stage["groups_by_quant_and_source"] = source_groups
+    stage["source_legend"] = {"h":"observed hot malloc-cache hit", "m":"mapped copy", "r":"pread"}
+    wall = stage["phase_wall_sums_ms"]["stage_wall_ms"]
+    stage["software_staging_GB_per_s_including_lookup"] = ((stage["mapped_bytes"]+stage["pread_bytes"])/wall/1e6 if wall else None)
     stage["scope_note"] = ("Completed grouped-layer staging only. Mapped copy and pread byte "
                            "counts are software-requested bytes, not physical SSD/DRAM traffic. "
                            "Wall fields overlap; shared includes combine; grouped wall includes "
@@ -215,7 +248,7 @@ def summarize(data, prefill_end):
                 events=data["events"], positions=[positions[0],positions[-1]],
                 prefill_end_exclusive=prefill_end, routes=len(routes),
                 observed_expert_identities=len(data["manifest"]),
-                window_metrics=out, grouped_stage=stage,
+                window_metrics=out, per_layer_window_metrics=per_layer, grouped_stage=stage,
                 limitations=["Logical packed bytes are not effective bandwidth or GPU traffic.",
                              "Serial and grouped windows estimate same-layer reuse, not a causal verifier.",
                              "Trace instrumentation changes wall time; benchmark separately without tracing."])
