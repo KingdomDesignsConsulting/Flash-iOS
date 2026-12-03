@@ -107,6 +107,18 @@ class TraceTests(unittest.TestCase):
         with self.assertRaisesRegex(TraceError,"invalid phase"):
             self.load(records)
 
+    def test_mixed_execution_kind_refused(self):
+        records=serial()
+        records[0]=route(0,0,"grouped")
+        with self.assertRaisesRegex(TraceError,"mixed execution kinds"):
+            self.load(records)
+
+    def test_missing_group_source_refused(self):
+        records=grouped()
+        records[0]=records[0].replace(" 7:h","")
+        with self.assertRaisesRegex(TraceError,"missing group source"):
+            self.load(records)
+
     def test_phase_boundary_refused(self):
         with self.assertRaisesRegex(TraceError,"crosses declared"):
             summarize(self.load(grouped()),127)
