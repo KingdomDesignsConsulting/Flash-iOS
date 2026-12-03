@@ -2129,7 +2129,7 @@ static int prefill_nrow_grouped_layer(PrefillNRowGrouped *p,
             }
         }
         if (fe055_event())
-            fprintf(stderr, "FE055 GROUP %d %d %d %d %d %d %d %llu %llu\n",
+            fprintf(fe055_stream, "FE055 GROUP %d %d %d %d %d %d %d %llu %llu\n",
                 layer, fe055_group_base, PREFILL_NROW_ROWS, unique_count,
                 unique_count-stage_slot, mapped_groups, read_groups, mapped, read);
         for (int row = 0; row < PREFILL_NROW_ROWS; row++)
@@ -2344,9 +2344,9 @@ static int prefill_nrow_runtime_chunk(
             const double grouped_cache0 = g_prefill_nrow_runtime_pipes.expert_cache_ms;
             const double grouped_shared0 = g_prefill_nrow_runtime_pipes.shared_ms;
             const double grouped_combine0 = g_prefill_nrow_runtime_pipes.combine_ms;
- #ifdef FLASH_FE055_TRACE
+#ifdef FLASH_FE055_TRACE
             fe055_group_base = base_pos;
- #endif
+#endif
             ok = prefill_nrow_grouped_layer(
                 &g_prefill_nrow_runtime_pipes, capture,
                 layer, layer_fds[layer],
@@ -2357,7 +2357,7 @@ static int prefill_nrow_runtime_chunk(
             if (ok && fe055_event()) {
                 // shared_ms includes combine_ms. Expert wall includes encode/wait.
                 // Never interpret these cumulative counter deltas as exclusive GPU time.
-                fprintf(stderr, "FE055 PHASE %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
+                fprintf(fe055_stream, "FE055 PHASE %d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
                     layer, base_pos, now_ms() - direct_grouped_started,
                     g_prefill_nrow_runtime_pipes.grouping_ms - grouped_grouping0,
                     g_prefill_nrow_runtime_pipes.expert_stage_ms - grouped_stage0,
