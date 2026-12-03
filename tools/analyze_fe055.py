@@ -39,8 +39,8 @@ def parse_trace(path):
     events = 0
     with Path(path).open("r", encoding="utf-8", errors="replace") as stream:
         for lineno, line in enumerate(stream, 1):
-            if not line.startswith("FE055 "):
-                continue
+            need(line.startswith("FE055 ") and line.endswith("\n"),
+                 f"line {lineno}: invalid or incomplete private trace record")
             try:
                 fields = line.split()
                 kind = fields[1]
@@ -121,13 +121,22 @@ def parse_trace(path):
     need(routes, "no route observations")
     need(groups.keys() == phases.keys(), "GROUP/PHASE mismatch")
     by_pos = defaultdict(set)
-    for layer, pos in routes:
+    modes_by_pos = defaultdict(set)
+    for (layer, pos), (mode, _) in routes.items():
         by_pos[pos].add(layer)
+        modes_by_pos[pos].add(mode)
     need(all(len(ls) == header[0] for ls in by_pos.values()),
          "incomplete transformer layer coverage")
+    need(all(len(modes)==1 for modes in modes_by_pos.values()),
+         "mixed execution kinds at the same logical position")
     positions = sorted(by_pos)
     need(positions == list(range(positions[0], positions[-1]+1)),
          "missing logical positions")
+    group_layers = defaultdict(set)
+    for layer, base in groups:
+        group_layers[base].add(layer)
+    need(all(len(ls)==header[0] for ls in group_layers.values()),
+         "incomplete grouped slab coverage")
     covered = set()
     for (layer, base), group in groups.items():
         union = {}
