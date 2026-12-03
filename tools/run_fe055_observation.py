@@ -90,6 +90,65 @@ def parse_cli(text, prompt, maximum):
                 pipeline_report_present="[pipeline-profile" in text and "FINAL CLOSED decode timeline" in text)
 
 
+def parse_prefill_direct(text):
+    expected = {"full_layers","full_qkv","full_rowwise","full_grouped",
+                "linear_layers","linear_batch","linear_post_batch","linear_rowwise",
+                "linear_grouped","linear_grouping","linear_stage","linear_expert",
+                "linear_cache","linear_shared","linear_combine"}
+    chunks=[]
+    for line in re.findall(r"\[prefill-nrow-profile-direct\] ([^\n]+)",text):
+        fields={}
+        for item in line.split():
+            key,value=item.split("=")
+            need(key in expected and key not in fields,"unexpected prefill phase field")
+            if key.endswith("_layers"):
+                fields[key]=int(value)
+            else:
+                need(value.endswith("ms"),"prefill phase unit")
+                fields[key]=float(value[:-2])
+                need(0<=fields[key]<float("inf"),"invalid prefill phase timing")
+        need(set(fields)==expected and fields["full_layers"]==10 and fields["linear_layers"]==30,
+             "incomplete N128 chunk timing record")
+        chunks.append(fields)
+    return chunks
+
+
+def parse_pipeline(text, steps):
+    marker="[pipeline-profile — FINAL CLOSED decode timeline]"
+    need(text.count(marker)==1,"missing or ambiguous closed pipeline report")
+    block=text.split(marker,1)[1]
+    decoded=re.findall(r"(?m)^\s*decode tokens:\s*(\d+)\s*$",block)
+    need(decoded==[str(steps)] and steps>0,"pipeline decode-forward count mismatch")
+    coverage=re.findall(r"GPU timestamp coverage:\s*(\d+)/(\d+) CMD1\+CMD2,\s*(\d+)/(\d+) CMD3",block)
+    gap=re.findall(r"CMD2->CMD3 gap coverage:\s*(\d+)/(\d+) layers",block)
+    need(len(coverage)==len(gap)==1,"missing GPU timestamp coverage")
+    c1,den12,c3,den3=map(int,coverage[0]);g,gd=map(int,gap[0])
+    need(0<=c1<=den12<=steps*40 and 0<=c3<=den3<=steps*40
+         and 0<=g<=gd<=steps*40,"invalid GPU timestamp coverage")
+    sections={};section=None
+    for line in block.splitlines():
+        label=re.fullmatch(r"\s+\[([^\]]+)\]\s*",line)
+        if label:
+            section=label.group(1)
+            sections.setdefault(section,{})
+            continue
+        field=re.match(r"\s+(.+?):\s+(-?[0-9]+(?:\.[0-9]+)?) ms/token\b",line)
+        if section is not None and field:
+            name,value=field.groups()
+            need(name not in sections[section],"duplicate pipeline field")
+            sections[section][name]=float(value)
+    wall=sections.get("End-to-end token wall clock",{})
+    gpu=sections.get("GPU serial timeline",{})
+    need(wall.get("measured token wall clock",0)>0 and
+         all(k in gpu for k in ("CMD1 actual GPU","CMD2 actual GPU","CMD3 actual GPU","LM head actual GPU")),
+         "incomplete pipeline timeline")
+    return dict(decode_forward_steps=steps, sections_ms_per_token=sections,
+                cmd12_timestamp_coverage=[c1,den12],cmd3_timestamp_coverage=[c3,den3],
+                cmd23_gap_coverage=[g,gd],
+                complete_transformer_timestamp_coverage=(c1==den12==c3==den3==steps*40),
+                note="Profile-only arm; fields may overlap. GPU timestamp coverage determines interpretation.")
+
+
 def check_model(path, manifest_path, expected):
     verified(manifest_path,expected)
     m=json.loads(manifest_path.read_text())
@@ -184,8 +243,12 @@ def main():
              and not stopped.is_set(),"owned model did not complete safely; preserve evidence")
         log=(out/"run/child.log").read_text(errors="replace")
         report["cli"]=parse_cli(log,count,a.tokens)
+        report["prefill_chunk_wall_profiles"]=parse_prefill_direct(log)
+        need((a.prefill=="scalar" and not report["prefill_chunk_wall_profiles"]) or
+             (a.prefill=="grouped" and bool(report["prefill_chunk_wall_profiles"])),
+             "selected prefill path not observed in native timings")
         if a.mode=="profile":
-            need(report["cli"]["pipeline_report_present"],"missing pipeline timing report")
+            report["pipeline"]=parse_pipeline(log,report["cli"]["decode_forward_steps"])
         if a.mode=="trace":
             need("[fe055] trace close failed" not in log,"trace publication error")
             t=out/"routes.trace"
