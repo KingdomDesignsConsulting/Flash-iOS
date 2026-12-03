@@ -2121,17 +2121,29 @@ static int prefill_nrow_grouped_layer(PrefillNRowGrouped *p,
     if (fe055_group_base >= 0 && fe055_enabled()) {
         unsigned long long mapped = 0, read = 0;
         int mapped_groups = 0, read_groups = 0;
+        char source[MAX_EXPERTS] = {0};
         for (int i = 0; i < stage_slot; i++) {
+            if (stage_expert[i] < 0 || stage_expert[i] >= MAX_EXPERTS) {
+                fe055_invalid = 1; continue;
+            }
+            source[stage_expert[i]] = stage_tasks[i].mmap_base ? 'm' : 'r';
             if (stage_tasks[i].mmap_base) {
                 mapped += (unsigned long long)stage_tasks[i].size; mapped_groups++;
             } else {
                 read += (unsigned long long)stage_tasks[i].size; read_groups++;
             }
         }
-        if (fe055_event())
-            fprintf(fe055_stream, "FE055 GROUP %d %d %d %d %d %d %d %llu %llu\n",
+        if (fe055_event()) {
+            fprintf(fe055_stream, "FE055 GROUP %d %d %d %d %d %d %d %llu %llu",
                 layer, fe055_group_base, PREFILL_NROW_ROWS, unique_count,
                 unique_count-stage_slot, mapped_groups, read_groups, mapped, read);
+            for (int group = 0; group < unique_count; group++) {
+                int e = unique_ids[group];
+                if (e < 0 || e >= MAX_EXPERTS) { fe055_invalid = 1; break; }
+                fprintf(fe055_stream, " %d:%c", e, source[e] ? source[e] : 'h');
+            }
+            fputc('\n', fe055_stream);
+        }
         for (int row = 0; row < PREFILL_NROW_ROWS; row++)
             fe055_route("grouped", layer, fe055_group_base+row,
                         PREFILL_NROW_K, cap->expert_id[row]);
