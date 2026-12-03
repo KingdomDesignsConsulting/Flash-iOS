@@ -15052,9 +15052,9 @@ static void fused_layer_forward(
 	}
 #endif
 
-	#ifdef FLASH_FE055_TRACE
+#ifdef FLASH_FE055_TRACE
 	fe055_route("serial", layer_idx, pos, K, expert_indices);
-	#endif
+#endif
 	// ---- Parallel expert-cache lookup / pread / staging ----
 	double pipeline_expert_stage_start_ms =
 		pipeline_profile_active ? now_ms() : 0.0;
@@ -22934,6 +22934,9 @@ enum {
 				default:  print_usage(argv[0]); return 1;
 			}
 		}
+#ifdef FLASH_FE055_TRACE
+        if (serve_port > 0) { fprintf(stderr, "[fe055] diagnostic binary is CLI-only\n"); return 1; }
+#endif
 		g_malformed_tool_recovery_enabled = malformed_recovery_for_profile(
             warm_profile_kind, malformed_recovery_explicit,
             g_malformed_tool_recovery_enabled);
