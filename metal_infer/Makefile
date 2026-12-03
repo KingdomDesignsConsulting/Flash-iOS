@@ -435,3 +435,7 @@ mask63-supervised-release: $(INFER_SRC) $(INFER_DEPS) fe027_alignment.inc fe027_
 .PHONY: mask63-drain-candidate
 mask63-drain-candidate: $(INFER_SRC) $(INFER_DEPS) fe027_alignment.inc fe027_attention_reference.inc fe027_combine_reference.inc fe027_q4.inc
 	$(CC) $(INFER_CFLAGS) -DFLASH_FE027_NUMERICS -DFLASH_EXPERIMENTAL_LAZY_SHARED_GPU_KV_32K $(FRAMEWORKS) $(LDFLAGS) $(INFER_SRC) -o infer-mask63-drain-20261126
+# FE-055 / FE-031: isolated production-shaped observer, not a serving release.
+.PHONY: fe055-observer
+fe055-observer: $(INFER_SRC) $(INFER_DEPS) fe027_alignment.inc fe027_attention_reference.inc fe027_combine_reference.inc fe027_q4.inc fe055_trace.inc
+	$(CC) $(INFER_CFLAGS) -DFLASH_FE027_NUMERICS -DFLASH_EXPERIMENTAL_LAZY_SHARED_GPU_KV_32K -DFLASH_FE055_TRACE $(FRAMEWORKS) $(LDFLAGS) $(INFER_SRC) -o infer-fe055-observer
