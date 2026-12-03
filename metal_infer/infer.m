@@ -13257,6 +13257,9 @@ static int init_layer_scratch(void) {
 #ifdef FLASH_GPU_KV_PERFORMANCE
 #include "gpu_kv_perf_timing.inc"
 #endif
+#ifdef FLASH_FE055_TRACE
+#include "fe055_trace.inc"
+#endif
 
 static void fused_layer_forward(
 	WeightFile *wf,
@@ -15049,6 +15052,9 @@ static void fused_layer_forward(
 	}
 #endif
 
+	#ifdef FLASH_FE055_TRACE
+	fe055_route("serial", layer_idx, pos, K, expert_indices);
+	#endif
 	// ---- Parallel expert-cache lookup / pread / staging ----
 	double pipeline_expert_stage_start_ms =
 		pipeline_profile_active ? now_ms() : 0.0;
